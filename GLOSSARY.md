@@ -35,7 +35,7 @@ A signal that the Analysis agent has judged relevant for a borrower, backed by o
 _Avoid_: Alert, issue, red flag
 
 **Verdict**:
-The Analysis agent's overall judgment for a borrower. One of: no concern, watch, concern, insufficient evidence.
+The overall level for a borrower: no concern, watch, concern, or insufficient evidence. Code computes it from the flagged signals and missing months; the Analysis agent never sets it.
 _Avoid_: Score, rating, risk level
 
 **Reason**:
@@ -46,10 +46,13 @@ _Avoid_: Cause, diagnosis, root cause
 The fixed list of reasons: seasonal dip, client payment delay, cash-flow strain, filing or data error, unexplained.
 
 **Insufficient evidence**:
-A verdict returned when the borrower file is too thin or contradictory to judge, or when the Data agent has flagged missing months. It carries no reasons.
+A verdict returned when the latest three months or the baseline has a gap, or when the Data agent has flagged missing months. It carries no reasons.
+
+**Config**:
+The file holding thresholds and the missing-month rule. Its values are placeholders marked "made-up, not validated" until the risk team replaces them.
 
 **Analysis agent**:
-The LLM step that reads a borrower file and its figures, judges which warning signs matter together, and returns a verdict with reasons. It cites only supplied figures and never calculates.
+The LLM step that reads a borrower file, its figures and its verdict, and explains which flagged signals matter together and why, with reasons and a short narrative. It cites only supplied IDs and figures, never calculates, and never sets the verdict.
 _Avoid_: Reviewer, judge, model
 
 **Data agent**:
