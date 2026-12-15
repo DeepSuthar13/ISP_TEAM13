@@ -1,0 +1,46 @@
+# LoanGuard
+
+LoanGuard is an early-warning review of small MSME loans. Agents surface evidence-backed concerns for a human credit analyst, who decides what happens next. Agents never act on borrowers or loan terms.
+
+## Language
+
+**Borrower file**:
+The clean, complete monthly record for one borrower: GST returns, bank statements and repayment record, prepared by the Data agent.
+_Avoid_: Case, profile, dossier
+
+**Figure**:
+A number calculated by code from a borrower file, such as a GST-to-bank-credit gap. Agents may cite figures but never create them.
+_Avoid_: Metric, stat, value
+
+**Evidence row**:
+A single source entry (a GST return line or a bank-statement entry) with a stable ID, which a figure or warning sign points to.
+_Avoid_: Record, source, reference
+
+**Signal**:
+One of the three v1 checks that code evaluates on a borrower file: GST sales against bank credits, late GST filings, bounced EMIs.
+_Avoid_: Indicator, flag, rule
+
+**Warning sign**:
+A signal that the Analysis agent has judged relevant for a borrower, backed by one or more evidence row IDs.
+_Avoid_: Alert, issue, red flag
+
+**Verdict**:
+The Analysis agent's overall judgment for a borrower. One of: no concern, watch, concern, insufficient evidence.
+_Avoid_: Score, rating, risk level
+
+**Reason**:
+A possible explanation for a warning sign, chosen from a fixed list and always tied to at least one signal. A reason is a possibility, never a fact.
+_Avoid_: Cause, diagnosis, root cause
+
+**Reason vocabulary**:
+The fixed list of reasons: seasonal dip, client payment delay, cash-flow strain, filing or data error, unexplained.
+
+**Insufficient evidence**:
+A verdict returned when the borrower file is too thin or contradictory to judge, or when the Data agent has flagged missing months. It carries no reasons.
+
+**Analysis agent**:
+The LLM step that reads a borrower file and its figures, judges which warning signs matter together, and returns a verdict with reasons. It cites only supplied figures and never calculates.
+_Avoid_: Reviewer, judge, model
+
+**Data agent**:
+The step that turns raw GST and bank documents into a borrower file and flags missing months.
