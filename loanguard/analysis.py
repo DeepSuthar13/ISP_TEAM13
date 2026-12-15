@@ -2,6 +2,7 @@
 
 import json
 import re
+from pathlib import Path
 
 from . import verdict as _verdict
 
@@ -11,10 +12,11 @@ REASON_LIST = ("seasonal dip", "client payment delay", "cash-flow strain",
 VERDICT_LABELS = ("no concern", "watch", "concern", "insufficient evidence")
 MAX_REASONS = 2
 MAX_WORDS = 80
-NOT_COMPLETE = "not complete"
+ANALYSIS_FAILED = "analysis failed"
+DEFAULT_LOG_PATH = Path("logs") / "analysis_failures.jsonl"
 
 
-def analyze(borrower, config, call_model):
+def analyze(borrower, config, call_model, log_line=None):
     result = _verdict.evaluate(borrower, config)
     out = {
         "verdict": result["verdict"],
@@ -36,9 +38,12 @@ def analyze(borrower, config, call_model):
         "evidence_ids": [row["id"] for row in borrower["evidence_rows"]],
     }
     rule = None
-    for _attempt in range(2):
+    for attempt in range(1, 3):
         text = call_model(_build_prompt(context, rule))
         rule = validate_reply(text, context)
+        if rule is not None and log_line is not None:
+            log_line(json.dumps({"borrower_id": borrower["borrower_id"],
+                                 "attempt": attempt, "rule": rule}, sort_keys=True))
         if rule is None:
             reply = json.loads(text)
             out.update(signals=reply["signals"], reasons=reply["reasons"],
@@ -46,7 +51,19 @@ def analyze(borrower, config, call_model):
             return out
 
     return {"verdict": result["verdict"], "flagged": result["flagged"],
-            "status": NOT_COMPLETE, "signals": [], "reasons": [], "narrative": ""}
+            "status": ANALYSIS_FAILED, "signals": [], "reasons": [], "narrative": ""}
+
+
+def make_file_writer(path=DEFAULT_LOG_PATH):
+    """Return a log writer that appends each line to a JSON Lines file."""
+    log_path = Path(path)
+
+    def write(line):
+        log_path.parent.mkdir(parents=True, exist_ok=True)
+        with log_path.open("a", encoding="utf-8") as handle:
+            handle.write(line + "\n")
+
+    return write
 
 
 def _build_prompt(context, broken_rule):

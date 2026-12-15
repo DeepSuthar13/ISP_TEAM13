@@ -96,8 +96,55 @@ class RejectionRuleTests(unittest.TestCase):
                 self.assertEqual(result["status"], "complete")
 
 
+class AnalysisFailedStatusTests(unittest.TestCase):
+    def test_two_rejected_replies_give_status_analysis_failed(self):
+        borrower = verdict.load_borrower(FIXTURES / "concern_two_flags.json")
+        fake = FakeModel(["not json", "still not json"])
+        result = analysis.analyze(borrower, CONFIG, fake)
+        self.assertEqual(result["status"], "analysis failed")
+
+
+class FailedResultContentTests(unittest.TestCase):
+    def test_failed_result_keeps_verdict_and_flags_but_no_reasons_or_narrative(self):
+        borrower = verdict.load_borrower(FIXTURES / "concern_two_flags.json")
+        expected = verdict.evaluate(borrower, CONFIG)
+        fake = FakeModel(["not json", "still not json"])
+        result = analysis.analyze(borrower, CONFIG, fake)
+        self.assertEqual(result["status"], "analysis failed")
+        self.assertEqual(result["verdict"], expected["verdict"])
+        self.assertEqual(result["flagged"], expected["flagged"])
+        self.assertEqual(result["reasons"], [])
+        self.assertEqual(result["narrative"], "")
+
+
+class FailureLogTests(unittest.TestCase):
+    def test_each_saved_bad_reply_logs_one_json_line_naming_its_rule(self):
+        borrower = verdict.load_borrower(FIXTURES / "concern_two_flags.json")
+        valid = valid_concern_reply(borrower)
+        for case in BAD_REPLIES:
+            with self.subTest(rule=case["rule"]):
+                bad = case["reply_raw"] if "reply_raw" in case else json.dumps(case["reply"])
+                lines = []
+                analysis.analyze(borrower, CONFIG, FakeModel([bad, valid]), log_line=lines.append)
+                self.assertEqual(len(lines), 1)
+                record = json.loads(lines[0])
+                self.assertEqual(record["rule"], case["rule"])
+                self.assertEqual(record["borrower_id"], borrower["borrower_id"])
+                self.assertEqual(record["attempt"], 1)
+
+    def test_two_rejections_log_two_lines_with_attempt_numbers(self):
+        borrower = verdict.load_borrower(FIXTURES / "concern_two_flags.json")
+        lines = []
+        analysis.analyze(borrower, CONFIG, FakeModel(["not json", "still not json"]),
+                         log_line=lines.append)
+        records = [json.loads(line) for line in lines]
+        self.assertEqual([r["attempt"] for r in records], [1, 2])
+        self.assertEqual({r["rule"] for r in records}, {"unparseable_output"})
+        self.assertTrue(all("\n" not in line for line in lines))
+
+
 class SecondRejectionTests(unittest.TestCase):
-    def test_second_rejection_gives_not_complete_and_no_rejected_content(self):
+    def test_second_rejection_gives_analysis_failed_and_no_rejected_content(self):
         borrower = verdict.load_borrower(FIXTURES / "concern_two_flags.json")
         marker = "SECRET-REJECTED-TEXT"
         bad = json.dumps({"signals": ["gst_bank_gap", "late_gst_filings"],
@@ -117,6 +164,21 @@ class SecondRejectionTests(unittest.TestCase):
         analysis.analyze(borrower, CONFIG, fake)
         self.assertEqual(len(fake.prompts), 2)
         self.assertEqual(len(fake.replies), 1, "the third reply must never be requested")
+
+
+class FileLogWriterTests(unittest.TestCase):
+    def test_writer_appends_one_json_line_per_call_to_the_log_file(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            log_path = Path(tmp) / "logs" / "analysis_failures.jsonl"
+            writer = analysis.make_file_writer(log_path)
+            writer('{"attempt": 1, "borrower_id": "B-002", "rule": "unparseable_output"}')
+            writer('{"attempt": 2, "borrower_id": "B-002", "rule": "unparseable_output"}')
+            lines = log_path.read_text().splitlines()
+            self.assertEqual([json.loads(line)["attempt"] for line in lines], [1, 2])
+
+    def test_default_log_path_is_logs_analysis_failures_jsonl(self):
+        self.assertEqual(analysis.DEFAULT_LOG_PATH, Path("logs") / "analysis_failures.jsonl")
 
 
 if __name__ == "__main__":
