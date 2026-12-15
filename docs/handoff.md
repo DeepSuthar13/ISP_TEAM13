@@ -77,3 +77,8 @@ Not opened and so not used as evidence: a Times of India article on Perfios and 
 - **Evidence IDs depend on row order.** Code builds each ID from the source type, month and the row's position among rows of that source. Inserting or reordering rows renumbers later IDs for that source. Stable only for the same input file. A stable key from the source system would remove this limit; not built yet.
 - **Ordered signal list is checked as a set.** The reply's signal list must contain exactly the flagged signals; its order is not checked.
 - **File logging is opt-in.** The Analysis entry point logs nothing unless a caller passes a log writer (for example, the file writer for logs/analysis_failures.jsonl).
+
+## 11. Reporting month in the Analysis input
+- Every borrower file now carries a `reporting_month` (a YYYY-MM string). It is supplied by the Data agent or the pipeline, not computed by the Analysis agent.
+- The 3-month lookback window and the 12-month baseline are computed by counting back from `reporting_month`. Months after the last row in the file count as gaps, so a trailing gap gives "insufficient evidence".
+- The window lengths come from `config/thresholds.json` (`lookback_months`, `baseline_months`).
