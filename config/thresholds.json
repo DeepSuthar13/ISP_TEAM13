@@ -1,0 +1,10 @@
+{
+  "status": "made-up, not validated",
+  "lookback_months": 3,
+  "baseline_months": 12,
+  "signals": {
+    "gst_bank_gap": {"threshold_percent": 15, "note": "made-up, not validated"},
+    "late_gst_filings": {"threshold_count": 1, "note": "made-up, not validated"},
+    "bounced_emis": {"threshold_count": 1, "note": "made-up, not validated"}
+  }
+}

@@ -1,0 +1,150 @@
+{
+  "borrower_id": "B-001",
+  "missing_months_from_data_agent": [],
+  "evidence_rows": [
+    {
+      "source": "gstr3b",
+      "month": "2026-01",
+      "sales": 1000000,
+      "late_filing": false
+    },
+    {
+      "source": "bank",
+      "month": "2026-01",
+      "credits": 980000,
+      "bounced_emis": 0
+    },
+    {
+      "source": "gstr3b",
+      "month": "2026-02",
+      "sales": 1000000,
+      "late_filing": false
+    },
+    {
+      "source": "bank",
+      "month": "2026-02",
+      "credits": 980000,
+      "bounced_emis": 0
+    },
+    {
+      "source": "gstr3b",
+      "month": "2026-03",
+      "sales": 1000000,
+      "late_filing": false
+    },
+    {
+      "source": "bank",
+      "month": "2026-03",
+      "credits": 980000,
+      "bounced_emis": 0
+    },
+    {
+      "source": "gstr3b",
+      "month": "2026-04",
+      "sales": 1000000,
+      "late_filing": false
+    },
+    {
+      "source": "bank",
+      "month": "2026-04",
+      "credits": 980000,
+      "bounced_emis": 0
+    },
+    {
+      "source": "gstr3b",
+      "month": "2026-05",
+      "sales": 1000000,
+      "late_filing": false
+    },
+    {
+      "source": "bank",
+      "month": "2026-05",
+      "credits": 980000,
+      "bounced_emis": 0
+    },
+    {
+      "source": "gstr3b",
+      "month": "2026-06",
+      "sales": 1000000,
+      "late_filing": false
+    },
+    {
+      "source": "bank",
+      "month": "2026-06",
+      "credits": 980000,
+      "bounced_emis": 0
+    },
+    {
+      "source": "gstr3b",
+      "month": "2026-07",
+      "sales": 1000000,
+      "late_filing": false
+    },
+    {
+      "source": "bank",
+      "month": "2026-07",
+      "credits": 980000,
+      "bounced_emis": 0
+    },
+    {
+      "source": "gstr3b",
+      "month": "2026-08",
+      "sales": 1000000,
+      "late_filing": false
+    },
+    {
+      "source": "bank",
+      "month": "2026-08",
+      "credits": 980000,
+      "bounced_emis": 0
+    },
+    {
+      "source": "gstr3b",
+      "month": "2026-09",
+      "sales": 1000000,
+      "late_filing": false
+    },
+    {
+      "source": "bank",
+      "month": "2026-09",
+      "credits": 980000,
+      "bounced_emis": 0
+    },
+    {
+      "source": "gstr3b",
+      "month": "2026-10",
+      "sales": 1000000,
+      "late_filing": false
+    },
+    {
+      "source": "bank",
+      "month": "2026-10",
+      "credits": 980000,
+      "bounced_emis": 0
+    },
+    {
+      "source": "gstr3b",
+      "month": "2026-11",
+      "sales": 1000000,
+      "late_filing": false
+    },
+    {
+      "source": "bank",
+      "month": "2026-11",
+      "credits": 980000,
+      "bounced_emis": 0
+    },
+    {
+      "source": "gstr3b",
+      "month": "2026-12",
+      "sales": 1000000,
+      "late_filing": false
+    },
+    {
+      "source": "bank",
+      "month": "2026-12",
+      "credits": 980000,
+      "bounced_emis": 0
+    }
+  ]
+}
