@@ -84,7 +84,7 @@ def valid_concern_reply(borrower):
 
 class RejectionRuleTests(unittest.TestCase):
     def test_each_bad_reply_is_rejected_and_the_retry_names_its_rule(self):
-        borrower = verdict.load_borrower(FIXTURES / "concern_two_flags.json")
+        borrower = verdict.load_borrower(FIXTURES / "concern_two_signals.json")
         valid = valid_concern_reply(borrower)
         for case in BAD_REPLIES:
             with self.subTest(rule=case["rule"]):
@@ -98,7 +98,7 @@ class RejectionRuleTests(unittest.TestCase):
 
 class AnalysisFailedStatusTests(unittest.TestCase):
     def test_two_rejected_replies_give_status_analysis_failed(self):
-        borrower = verdict.load_borrower(FIXTURES / "concern_two_flags.json")
+        borrower = verdict.load_borrower(FIXTURES / "concern_two_signals.json")
         fake = FakeModel(["not json", "still not json"])
         result = analysis.analyze(borrower, CONFIG, fake)
         self.assertEqual(result["status"], "analysis failed")
@@ -106,7 +106,7 @@ class AnalysisFailedStatusTests(unittest.TestCase):
 
 class FailedResultContentTests(unittest.TestCase):
     def test_failed_result_keeps_verdict_and_flags_but_no_reasons_or_narrative(self):
-        borrower = verdict.load_borrower(FIXTURES / "concern_two_flags.json")
+        borrower = verdict.load_borrower(FIXTURES / "concern_two_signals.json")
         expected = verdict.evaluate(borrower, CONFIG)
         fake = FakeModel(["not json", "still not json"])
         result = analysis.analyze(borrower, CONFIG, fake)
@@ -119,7 +119,7 @@ class FailedResultContentTests(unittest.TestCase):
 
 class FailureLogTests(unittest.TestCase):
     def test_each_saved_bad_reply_logs_one_json_line_naming_its_rule(self):
-        borrower = verdict.load_borrower(FIXTURES / "concern_two_flags.json")
+        borrower = verdict.load_borrower(FIXTURES / "concern_two_signals.json")
         valid = valid_concern_reply(borrower)
         for case in BAD_REPLIES:
             with self.subTest(rule=case["rule"]):
@@ -133,7 +133,7 @@ class FailureLogTests(unittest.TestCase):
                 self.assertEqual(record["attempt"], 1)
 
     def test_two_rejections_log_two_lines_with_attempt_numbers(self):
-        borrower = verdict.load_borrower(FIXTURES / "concern_two_flags.json")
+        borrower = verdict.load_borrower(FIXTURES / "concern_two_signals.json")
         lines = []
         analysis.analyze(borrower, CONFIG, FakeModel(["not json", "still not json"]),
                          log_line=lines.append)
@@ -145,7 +145,7 @@ class FailureLogTests(unittest.TestCase):
 
 class SecondRejectionTests(unittest.TestCase):
     def test_second_rejection_gives_analysis_failed_and_no_rejected_content(self):
-        borrower = verdict.load_borrower(FIXTURES / "concern_two_flags.json")
+        borrower = verdict.load_borrower(FIXTURES / "concern_two_signals.json")
         marker = "SECRET-REJECTED-TEXT"
         bad = json.dumps({"signals": ["gst_bank_gap", "late_gst_filings"],
                           "reasons": [{"reason": marker, "signals": ["gst_bank_gap"],
@@ -159,7 +159,7 @@ class SecondRejectionTests(unittest.TestCase):
         self.assertNotIn(marker, json.dumps(result))
 
     def test_a_rejected_second_reply_does_not_trigger_a_third_call(self):
-        borrower = verdict.load_borrower(FIXTURES / "concern_two_flags.json")
+        borrower = verdict.load_borrower(FIXTURES / "concern_two_signals.json")
         fake = FakeModel(["not json", "still not json", "a third reply"])
         analysis.analyze(borrower, CONFIG, fake)
         self.assertEqual(len(fake.prompts), 2)
@@ -179,6 +179,15 @@ class FileLogWriterTests(unittest.TestCase):
 
     def test_default_log_path_is_logs_analysis_failures_jsonl(self):
         self.assertEqual(analysis.DEFAULT_LOG_PATH, Path("logs") / "analysis_failures.jsonl")
+
+
+class CleanFixtureSkipTests(unittest.TestCase):
+    def test_no_concern_clean_fixture_never_calls_the_model(self):
+        borrower = verdict.load_borrower(FIXTURES / "no_concern_clean.json")
+        fake = FakeModel([])
+        result = analysis.analyze(borrower, CONFIG, fake)
+        self.assertEqual(result["verdict"], "no concern")
+        self.assertEqual(fake.prompts, [])
 
 
 if __name__ == "__main__":

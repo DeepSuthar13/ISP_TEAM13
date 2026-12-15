@@ -1,4 +1,4 @@
-"""Code-side borrower checks: evidence IDs, signal flags and verdict."""
+"""Code-side borrower checks: evidence IDs, flagged signals and verdict."""
 
 import json
 from pathlib import Path
@@ -31,7 +31,7 @@ def _months_ending(latest, count):
 def evaluate(borrower, config):
     """Code decides flagged signals and the verdict; no model is involved."""
     rows = borrower["evidence_rows"]
-    latest = max(row["month"] for row in rows)
+    latest = borrower["reporting_month"]
     lookback = _months_ending(latest, config["lookback_months"])
     baseline = _months_ending(latest, config["baseline_months"])
 

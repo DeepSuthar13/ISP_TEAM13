@@ -251,5 +251,63 @@
       ],
       "narrative": "GST sales exceeded bank credits by 20.5 percent over the last three months, and one GST return was filed late."
     }
+  },
+  {
+    "rule": "unparseable_output",
+    "case": "null signal",
+    "reply": {
+      "signals": [
+        null,
+        "late_gst_filings"
+      ],
+      "reasons": [
+        {
+          "reason": "client payment delay",
+          "signals": [
+            "gst_bank_gap",
+            "late_gst_filings"
+          ],
+          "evidence_ids": [
+            "gstr3b-2026-12-12"
+          ]
+        }
+      ],
+      "narrative": "GST sales exceeded bank credits by 20.0 percent over the last three months, and one GST return was filed late."
+    }
+  },
+  {
+    "rule": "unparseable_output",
+    "case": "string in reasons",
+    "reply": {
+      "signals": [
+        "gst_bank_gap",
+        "late_gst_filings"
+      ],
+      "reasons": [
+        "client payment delay"
+      ],
+      "narrative": "GST sales exceeded bank credits by 20.0 percent over the last three months, and one GST return was filed late."
+    }
+  },
+  {
+    "rule": "reason_cites_no_evidence",
+    "case": "reason with empty evidence IDs",
+    "reply": {
+      "signals": [
+        "gst_bank_gap",
+        "late_gst_filings"
+      ],
+      "reasons": [
+        {
+          "reason": "client payment delay",
+          "signals": [
+            "gst_bank_gap",
+            "late_gst_filings"
+          ],
+          "evidence_ids": []
+        }
+      ],
+      "narrative": "GST sales exceeded bank credits by 20.0 percent over the last three months, and one GST return was filed late."
+    }
   }
 ]

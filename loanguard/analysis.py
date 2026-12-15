@@ -1,4 +1,4 @@
-"""Analysis entry point: model explains flagged signals; code owns verdict and checks."""
+"""Analysis entry point: the Analysis agent explains flagged signals; code owns the verdict and checks."""
 
 import json
 import re
@@ -78,10 +78,21 @@ def validate_reply(text, context):
     try:
         reply = json.loads(text)
         signals, reasons, narrative = reply["signals"], reply["reasons"], reply["narrative"]
-        if not isinstance(narrative, str) or not isinstance(signals, list):
-            return "unparseable_output"
     except (ValueError, KeyError, TypeError):
         return "unparseable_output"
+    if not (isinstance(signals, list) and all(isinstance(s, str) for s in signals)):
+        return "unparseable_output"
+    if not (isinstance(reasons, list) and all(isinstance(r, dict) for r in reasons)):
+        return "unparseable_output"
+    if not isinstance(narrative, str):
+        return "unparseable_output"
+    for r in reasons:
+        cited = r.get("signals", [])
+        evidence = r.get("evidence_ids", [])
+        if not (isinstance(r.get("reason"), str) and isinstance(cited, list)
+                and isinstance(evidence, list)
+                and all(isinstance(x, str) for x in cited + evidence)):
+            return "unparseable_output"
 
     flagged = context["flagged_names"]
     if sorted(signals) != sorted(flagged):
@@ -96,6 +107,8 @@ def validate_reply(text, context):
         cited = r.get("signals", [])
         if not cited:
             return "reason_cites_no_flagged_signal"
+        if not r.get("evidence_ids"):
+            return "reason_cites_no_evidence"
         if any(s not in flagged for s in cited):
             return "unflagged_signal_cited"
         if any(e not in context["evidence_ids"] for e in r.get("evidence_ids", [])):

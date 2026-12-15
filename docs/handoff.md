@@ -72,3 +72,8 @@ Not opened and so not used as evidence: a Times of India article on Perfios and 
 - Manually confirm 7.2% on p.15 of the MSME Pulse PDF (the PDF text was scrambled, label was matched by order).
 - Open every source link before presenting.
 - Interviews with lenders (not yet done) would test: NBFC buy-versus-build, budget owner, price, analyst time per alert.
+
+## 10. Known limits of the current build (added during review)
+- **Evidence IDs depend on row order.** Code builds each ID from the source type, month and the row's position among rows of that source. Inserting or reordering rows renumbers later IDs for that source. Stable only for the same input file. A stable key from the source system would remove this limit; not built yet.
+- **Ordered signal list is checked as a set.** The reply's signal list must contain exactly the flagged signals; its order is not checked.
+- **File logging is opt-in.** The Analysis entry point logs nothing unless a caller passes a log writer (for example, the file writer for logs/analysis_failures.jsonl).
