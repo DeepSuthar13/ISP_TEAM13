@@ -56,7 +56,12 @@ def evaluate(borrower, config):
     present = {row["month"] for row in rows}
     gap_months = [m for m in baseline if m not in present]
     if gap_months or borrower.get("missing_months_from_data_agent"):
-        return {"verdict": "insufficient evidence", "flagged": flagged}
+        return {"verdict": "insufficient evidence", "flagged": flagged, "figures": {}}
 
     level = {0: "no concern", 1: "watch"}.get(len(flagged), "concern")
-    return {"verdict": level, "flagged": flagged}
+    figures = {
+        "gst_bank_gap_percent": f"{gap_percent:.1f}",
+        "late_gst_filings_count": str(len(late)),
+        "bounced_emis_count": str(len(bounced)),
+    }
+    return {"verdict": level, "flagged": flagged, "figures": figures}
