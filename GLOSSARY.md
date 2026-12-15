@@ -48,6 +48,9 @@ The fixed list of reasons: seasonal dip, client payment delay, cash-flow strain,
 **Insufficient evidence**:
 A verdict returned when the latest three months or the baseline has a gap, or when the Data agent has flagged missing months. It carries no reasons.
 
+**Analysis failed**:
+A status, not a verdict, for a borrower whose model reply broke a rule twice. It carries the code verdict and flagged signals, but no reasons and no narrative, and the analyst sees the failure.
+
 **Config**:
 The file holding thresholds and the missing-month rule. Its values are placeholders marked "made-up, not validated" until the risk team replaces them.
 
