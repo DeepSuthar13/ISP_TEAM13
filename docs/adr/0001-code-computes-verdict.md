@@ -1,0 +1,3 @@
+# Code computes the verdict; the Analysis agent only explains it
+
+Verdicts (no concern, watch, concern, insufficient evidence) are computed by code from flagged signals and missing months, not by the model, so the level can be tested and audited without trusting the LLM. The agent explains which flagged signals matter and why, and is called only for "watch" and "concern", since "no concern" and "insufficient evidence" need no explanation. We accepted that the model cannot downgrade or upgrade a borrower even when it judges the code's answer wrong, because a false verdict is safer to catch in code review than one hidden inside a model reply.

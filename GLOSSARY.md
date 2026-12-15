@@ -55,8 +55,11 @@ A status, not a verdict, for a borrower whose model reply broke a rule twice. It
 The file holding thresholds and the missing-month rule. Its values are placeholders marked "made-up, not validated" until the risk team replaces them.
 
 **Analysis agent**:
-The LLM step that reads a borrower file, its figures and its verdict, and explains which flagged signals matter together and why, with reasons and a short narrative. It cites only supplied IDs and figures, never calculates, and never sets the verdict.
+The LLM step that reads a borrower file, its figures and its verdict, and explains which flagged signals matter together and why, with an ordered list of flagged signals, reasons and a short narrative. It is called only for "watch" and "concern" verdicts. It cites only supplied IDs and figures, never calculates, never sets the verdict, and never names a verdict label in its narrative.
 _Avoid_: Reviewer, judge, model
+
+**Signal ordering**:
+The agent's ranking of the flagged signals, most important first. It must list exactly the set of flagged signals, no more and no fewer.
 
 **Data agent**:
 The step that turns raw GST and bank documents into a borrower file and flags missing months.
