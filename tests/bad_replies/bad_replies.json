@@ -1,0 +1,139 @@
+[
+  {
+    "name": "not_json",
+    "fixture": "watch_gst_gap",
+    "expected_rule": "not_json",
+    "reply": "Here is my analysis: GST sales ran ahead of bank credits."
+  },
+  {
+    "name": "wrong_keys_extra_verdict",
+    "fixture": "watch_gst_gap",
+    "expected_rule": "wrong_keys",
+    "reply": {
+      "warning_signs": [{"signal": "gst_bank_gap", "evidence_ids": ["gstr3b-2026-10-row-01"]}],
+      "reasons": [{"reason": "cash-flow strain", "signals": ["gst_bank_gap"]}],
+      "narrative": "GST sales ran 18.4 percent ahead of bank credits.",
+      "verdict": "concern"
+    }
+  },
+  {
+    "name": "warning_sign_for_unflagged_signal",
+    "fixture": "watch_gst_gap",
+    "expected_rule": "warning_signs_not_flagged_set",
+    "reply": {
+      "warning_signs": [
+        {"signal": "gst_bank_gap", "evidence_ids": ["gstr3b-2026-10-row-01"]},
+        {"signal": "bounced_emis", "evidence_ids": ["bank-2026-10-txn-027"]}
+      ],
+      "reasons": [{"reason": "cash-flow strain", "signals": ["gst_bank_gap"]}],
+      "narrative": "GST sales ran 18.4 percent ahead of bank credits."
+    }
+  },
+  {
+    "name": "invented_evidence_id",
+    "fixture": "watch_gst_gap",
+    "expected_rule": "unknown_evidence_id",
+    "reply": {
+      "warning_signs": [{"signal": "gst_bank_gap", "evidence_ids": ["bank-2026-10-txn-999"]}],
+      "reasons": [{"reason": "cash-flow strain", "signals": ["gst_bank_gap"]}],
+      "narrative": "GST sales ran 18.4 percent ahead of bank credits in the latest three months."
+    }
+  },
+  {
+    "name": "empty_evidence_ids",
+    "fixture": "watch_gst_gap",
+    "expected_rule": "empty_evidence",
+    "reply": {
+      "warning_signs": [{"signal": "gst_bank_gap", "evidence_ids": []}],
+      "reasons": [{"reason": "cash-flow strain", "signals": ["gst_bank_gap"]}],
+      "narrative": "GST sales ran 18.4 percent ahead of bank credits in the latest three months."
+    }
+  },
+  {
+    "name": "invented_figure",
+    "fixture": "watch_gst_gap",
+    "expected_rule": "unsupplied_figure",
+    "reply": {
+      "warning_signs": [{"signal": "gst_bank_gap", "evidence_ids": ["gstr3b-2026-10-row-01"]}],
+      "reasons": [{"reason": "cash-flow strain", "signals": ["gst_bank_gap"]}],
+      "narrative": "GST sales ran 21.7 percent ahead of bank credits in the latest three months."
+    }
+  },
+  {
+    "name": "reason_cites_unflagged_signal",
+    "fixture": "watch_gst_gap",
+    "expected_rule": "reason_cites_unflagged_signal",
+    "reply": {
+      "warning_signs": [{"signal": "gst_bank_gap", "evidence_ids": ["gstr3b-2026-10-row-01"]}],
+      "reasons": [{"reason": "client payment delay", "signals": ["bounced_emis"]}],
+      "narrative": "GST sales ran 18.4 percent ahead of bank credits in the latest three months."
+    }
+  },
+  {
+    "name": "reason_outside_vocabulary",
+    "fixture": "watch_gst_gap",
+    "expected_rule": "reason_outside_vocabulary",
+    "reply": {
+      "warning_signs": [{"signal": "gst_bank_gap", "evidence_ids": ["gstr3b-2026-10-row-01"]}],
+      "reasons": [{"reason": "fraud", "signals": ["gst_bank_gap"]}],
+      "narrative": "GST sales ran 18.4 percent ahead of bank credits in the latest three months."
+    }
+  },
+  {
+    "name": "missing_reason_when_flagged",
+    "fixture": "watch_gst_gap",
+    "expected_rule": "missing_reason",
+    "reply": {
+      "warning_signs": [{"signal": "gst_bank_gap", "evidence_ids": ["gstr3b-2026-10-row-01"]}],
+      "reasons": [],
+      "narrative": "GST sales ran 18.4 percent ahead of bank credits in the latest three months."
+    }
+  },
+  {
+    "name": "too_many_reasons",
+    "fixture": "concern_two_flags",
+    "expected_rule": "too_many_reasons",
+    "reply": {
+      "warning_signs": [
+        {"signal": "gst_bank_gap", "evidence_ids": ["gstr3b-2026-11-row-02", "bank-2026-11-txn-004"]},
+        {"signal": "late_gst_filings", "evidence_ids": ["gstr3b-2026-09-row-02", "gstr3b-2026-11-row-02"]}
+      ],
+      "reasons": [
+        {"reason": "cash-flow strain", "signals": ["gst_bank_gap", "late_gst_filings"]},
+        {"reason": "seasonal dip", "signals": ["gst_bank_gap"]},
+        {"reason": "unexplained", "signals": ["late_gst_filings"]}
+      ],
+      "narrative": "GST sales ran 18.4 percent ahead of bank credits, and 2 GST returns were filed late, all within the latest three months."
+    }
+  },
+  {
+    "name": "narrative_too_long",
+    "fixture": "watch_gst_gap",
+    "expected_rule": "narrative_too_long",
+    "reply": {
+      "warning_signs": [{"signal": "gst_bank_gap", "evidence_ids": ["gstr3b-2026-10-row-01"]}],
+      "reasons": [{"reason": "cash-flow strain", "signals": ["gst_bank_gap"]}],
+      "narrative": "review review review review review review review review review review review review review review review review review review review review review review review review review review review review review review review review review review review review review review review review review review review review review review review review review review review review review review review review review review review review review review review review review review review review review review review review review review review review review review review review review review review review review review review review review review review review review review review review review review review review review review review review review review review review review review"
+    }
+  },
+  {
+    "name": "verdict_label_in_narrative",
+    "fixture": "watch_gst_gap",
+    "expected_rule": "verdict_label_in_narrative",
+    "reply": {
+      "warning_signs": [{"signal": "gst_bank_gap", "evidence_ids": ["gstr3b-2026-10-row-01"]}],
+      "reasons": [{"reason": "cash-flow strain", "signals": ["gst_bank_gap"]}],
+      "narrative": "Watch level: GST sales ran 18.4 percent ahead of bank credits, against a baseline of 6.1 percent."
+    }
+  },
+  {
+    "name": "unflagged_signal_named",
+    "fixture": "watch_gst_gap",
+    "expected_rule": "unflagged_signal_named",
+    "reply": {
+      "warning_signs": [{"signal": "gst_bank_gap", "evidence_ids": ["gstr3b-2026-10-row-01"]}],
+      "reasons": [{"reason": "cash-flow strain", "signals": ["gst_bank_gap"]}],
+      "narrative": "GST sales ran 18.4 percent ahead of bank credits; bounced EMIs were not flagged, and the baseline is 6.1 percent."
+    }
+  }
+]

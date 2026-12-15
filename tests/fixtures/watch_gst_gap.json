@@ -1,0 +1,32 @@
+{
+  "name": "watch_gst_gap",
+  "expected_verdict": "watch",
+  "expected_status": "complete",
+  "expected_model_called": true,
+  "borrower_id": "B-WATCH-001",
+  "months": ["2026-01", "2026-02", "2026-03", "2026-04", "2026-05", "2026-06", "2026-07", "2026-08", "2026-09", "2026-10", "2026-11", "2026-12"],
+  "missing_months": [],
+  "evidence_rows": [
+    {"id": "gstr3b-2026-10-row-01", "source": "GSTR-3B", "month": "2026-10", "description": "Outward taxable supplies", "amount": "520000"},
+    {"id": "bank-2026-10-txn-027", "source": "bank", "month": "2026-10", "description": "Customer NEFT credit", "amount": "401000"},
+    {"id": "bank-2026-11-txn-004", "source": "bank", "month": "2026-11", "description": "Customer RTGS credit", "amount": "366000"},
+    {"id": "gstr3b-2026-11-row-01", "source": "GSTR-3B", "month": "2026-11", "description": "Outward taxable supplies", "amount": "480000"}
+  ],
+  "figures": [
+    {"id": "fig-gst-gap-latest3", "signal": "gst_bank_gap", "window": "latest3", "value": "18.4", "evidence_ids": ["gstr3b-2026-10-row-01", "bank-2026-10-txn-027", "bank-2026-11-txn-004"]},
+    {"id": "fig-gst-gap-baseline12", "signal": "gst_bank_gap", "window": "baseline12", "value": "6.1", "evidence_ids": ["gstr3b-2026-11-row-01"]},
+    {"id": "fig-late-latest3", "signal": "late_gst_filings", "window": "latest3", "value": "0", "evidence_ids": []},
+    {"id": "fig-late-baseline12", "signal": "late_gst_filings", "window": "baseline12", "value": "0", "evidence_ids": []},
+    {"id": "fig-bounced-latest3", "signal": "bounced_emis", "window": "latest3", "value": "0", "evidence_ids": []},
+    {"id": "fig-bounced-baseline12", "signal": "bounced_emis", "window": "baseline12", "value": "0", "evidence_ids": []}
+  ],
+  "good_reply": {
+    "warning_signs": [
+      {"signal": "gst_bank_gap", "evidence_ids": ["gstr3b-2026-10-row-01", "bank-2026-10-txn-027", "bank-2026-11-txn-004"]}
+    ],
+    "reasons": [
+      {"reason": "cash-flow strain", "signals": ["gst_bank_gap"]}
+    ],
+    "narrative": "GST sales ran 18.4 percent ahead of bank credits in the latest three months, against a baseline of 6.1 percent over twelve months."
+  }
+}
