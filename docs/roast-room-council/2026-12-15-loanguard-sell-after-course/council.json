@@ -1,0 +1,24 @@
+{
+  "title": "How LoanGuard sells after the course",
+  "decision": "Which route takes LoanGuard to paying customers after ISP 138 ends.",
+  "mode": "quick",
+  "options": [
+    { "id": "A", "label": "Sell direct to NBFCs, paid retro-pilot" },
+    { "id": "B", "label": "License through an existing vendor" },
+    { "id": "C", "label": "Don't commercialise" }
+  ],
+  "weights": {
+    "hormozi": { "weight": 3, "reason": "How to sell and price is his pillar" },
+    "graham": { "weight": 3, "reason": "Zero lender conversations so far" },
+    "bezos": { "weight": 2, "reason": "Strategic bet, different reversibility" },
+    "buffett": { "weight": 2, "reason": "Downside for a team with no cash" },
+    "naval": { "weight": 2, "reason": "Own the customer or rent a channel" },
+    "sanchez": { "weight": 2, "reason": "Partner deal terms versus direct" },
+    "musk": { "weight": 2, "reason": "Find the real constraint" },
+    "garyvee": { "weight": 1, "reason": "Enterprise sale, attention at the edges" },
+    "wickman": { "weight": 1, "reason": "No operations yet" }
+  },
+  "seats": ["hormozi", "graham", "bezos", "buffett", "naval", "sanchez", "musk", "garyvee", "wickman"],
+  "brief": "Four part-time students with a tested prototype of an early-warning agent for small MSME loans, no revenue, no customers and no lender conversations. Should they sell direct to NBFCs, license through an existing vendor, or not commercialise?",
+  "assumptions": ["Cash is zero (assumed)", "Team stays part-time after the course (assumed)", "Success is one lender pilot within 6 months (assumed)"]
+}

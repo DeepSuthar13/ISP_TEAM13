@@ -6,6 +6,6 @@
 
 # Session 2: Roast Room
 
-- **Built:** Roast Room analysis of agent 1 (Analysis agent) in `docs/roast-room.md`: a four-billionaire roast, ten business questions with answers, and the design changes that follow
-- **Stuck on:** proving the signals predict default without real data; pricing is untested
-- **Decided:** NBFCs first; price per monitored loan per month (amount to test in interviews); LoanGuard runs inside the lender's environment on data the lender already pulls; next milestone is a retro-pilot on one NBFC's anonymised loan history
+- **Built:** ran the Roast Room tool (`roast-room/`) on agent 1 with all nine advisors (Hormozi, Graham, Bezos, Buffett, Naval, Codie Sanchez, Elon Musk, Gary V, Wickman), two rounds. Record in `docs/roast-room-council/`, summary in `docs/roast-room.md`
+- **Stuck on:** whether any NBFC will share loan history with students; pricing still untested
+- **Decided:** GO WITH CONDITIONS on selling direct to NBFCs (A 7.2, B 4.1, C 2.1). Next: one free backtest inside a lender's systems with a per-loan price signed first; target one signed letter by 15 Mar 2027; a vendor partner only as a non-exclusive fallback for data

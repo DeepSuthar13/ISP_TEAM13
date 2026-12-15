@@ -1,0 +1,33 @@
+{
+  "label": "GO WITH CONDITIONS",
+  "call": "Take option A narrowly: one free backtest of agent 1 on one NBFC's anonymised closed loans inside the lender's systems, with a per-loan price signed before it starts and owed only if it hits the bar.",
+  "recommended": "A",
+  "why": [
+    { "point": "Proof is the constraint, not distribution; only a backtest on a real book raises belief.", "seat": "Hormozi", "framework": "Value Equation" },
+    { "point": "Only the lender holds the outcome labels, so a partner adds a gatekeeper.", "seat": "Elon", "framework": "Limiting factor" },
+    { "point": "The learning, not the code, is the asset; selling direct keeps it.", "seat": "Naval", "framework": "Own a piece" }
+  ],
+  "minority": { "seat": "Codie", "quote": "who owns the data is a clause in the contract, not a law of nature.", "would_have_to_be_true": "No direct data agreement after 20 outreaches by mid-February 2027." },
+  "next_steps": [
+    { "when": "This week", "action": "List 30 NBFCs with named credit heads and start outreach, with one sales owner." },
+    { "when": "15 Mar 2027", "action": "One signed backtest letter with a conditional price, or switch to a non-exclusive vendor for data." },
+    { "when": "30 Jun 2027", "action": "A paid pilot signed if the backtest cleared the bar." }
+  ],
+  "kill_criteria": "No signed data agreement after 15 to 20 real conversations, or a backtest that misses the bar.",
+  "conditions": [
+    "One named sales owner by 31 Jan 2027",
+    "100 outreaches and 10 calls by 31 Jan 2027",
+    "One signed backtest letter with a conditional price by 15 Mar 2027",
+    "Backtest flags at least 50% of 90+ day defaults 60+ days early, flagging at most 10% of the book",
+    "No bid deposit, debt, personal guarantee, or lender data in public posts"
+  ],
+  "fights": [
+    { "crux": "Sell direct to NBFCs or through a vendor?", "story": "Codie alone backed B; eight seats said no vendor licenses an unproven module; Codie moved to A and B became the fallback." },
+    { "crux": "Paid or free pilot?", "story": "Hormozi, Buffett and Naval wanted paid; Elon and Graham pushed back; the room settled on a free backtest with a pre-signed conditional price." },
+    { "crux": "Will a lender share data with students?", "story": "Still open; every seat agreed to run the code inside the lender's systems so no data leaves." }
+  ],
+  "amendments": [],
+  "cheapest_test": "A week in one lender's office running agent 1 on 200 closed loans on their machine.",
+  "revisit": "15 Mar 2027, with conversations held, letters signed and backtest lift.",
+  "override_note": ""
+}

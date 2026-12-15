@@ -1,0 +1,27 @@
+{
+  "cruxes": [
+    {
+      "question": "Sell direct to NBFCs or through a vendor that already has them?",
+      "sides": [
+        { "position": "Direct: own the buyer and the data", "seats": ["Hormozi", "Graham", "Bezos", "Naval", "Gary V", "Elon", "Buffett", "Wickman"] },
+        { "position": "Partner: they have lenders and data", "seats": ["Codie"] }
+      ]
+    },
+    {
+      "question": "Should the first retro-pilot be paid or free?",
+      "sides": [
+        { "position": "Paid, with a guarantee", "seats": ["Hormozi", "Buffett", "Naval"] },
+        { "position": "Free or signed first, charge later", "seats": ["Elon", "Graham", "Bezos"] }
+      ]
+    },
+    {
+      "question": "Will any NBFC give four students its loan history?",
+      "sides": [
+        { "position": "Real constraint, may force B", "seats": ["Elon", "Naval", "Buffett", "Codie"] },
+        { "position": "Test it with outreach first", "seats": ["Graham", "Hormozi", "Gary V"] }
+      ]
+    }
+  ],
+  "unanimous": false,
+  "note": "Eight seats back selling direct, but nobody yet knows if a lender will share data with students."
+}

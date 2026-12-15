@@ -1,133 +1,90 @@
 # Roast Room: LoanGuard, agent 1 (Analysis agent)
 
-Task 2 of the agent build. We put our first agent, and the product around it, in front of a panel of "billionaires" and let them roast it. Then we asked them business questions about how to design the agent so it still sells after the course ends.
+Task 2 of the agent build. We took our first agent, and the product around it, to the Roast Room. The Roast Room is a council of simulated billionaire advisors, each built from that person's public work (`roast-room/`, from the AI Automation Society Roast Room tool). We asked them a business question about designing LoanGuard so it sells after the course ends.
 
-**What was roasted:** the state of the branch `claude/vigilant-feynman-7z14zc`. The Analysis agent is built. Code computes the verdict (ADR 0001), the agent explains the flagged signals, every reply is validated against fixed rules, and a reply that breaks a rule twice becomes "analysis failed". It has 29 passing tests and a demo script using canned replies. The Data agent, the Memo agent and the memo code check are not built yet.
+- **Full council record:** [`docs/roast-room-council/2026-12-15-loanguard-sell-after-course/`](roast-room-council/2026-12-15-loanguard-sell-after-course/): the brief, Round 1 and Round 2 cards from every seat, the Chair's notes, and the verdict.
+- **Verdict:** [`verdict.md`](roast-room-council/2026-12-15-loanguard-sell-after-course/verdict.md)
+- **Quote check:** the tool's `check_quotes.py` verified all 29 quotes word for word against the advisors' brains.
 
-**About the panel.** The four billionaires below are made-up archetypes, not real people, and the quotes are ours. Each one stands for a kind of buyer or investor we will have to convince. Any figure we use is either sourced in the deck (references [1] to [10]) or marked *assumption*.
+The advisors are simulations built from each person's public work. They are not the people, and they do not speak for them.
 
-| Panellist | Who they stand for | What they care about |
+## What was roasted
+
+The branch `claude/vigilant-feynman-7z14zc` (Task 1). The Analysis agent is built. Code computes the verdict (ADR 0001), the agent explains the flagged signals, every reply is validated against fixed rules, and a reply that breaks a rule twice becomes "analysis failed". It has 29 passing tests and a demo with canned replies. The Data agent, the Memo agent and the memo code check are not built yet.
+
+## Our question to the billionaires
+
+**How should LoanGuard be designed and sold so it still sells after the course?**
+
+- **A.** Sell direct to NBFCs. It runs inside the lender's environment, is priced per monitored loan, and starts with a retro-pilot on one NBFC's history.
+- **B.** License through a vendor lenders already use (a bank-statement analyser or Account Aggregator tech provider).
+- **C.** Don't commercialise. Keep it a course or open-source project.
+
+We gave no lean. The council decided.
+
+## The board (all nine seats, quick mode: two rounds)
+
+| Seat | Weight | Why they sat |
 |---|---|---|
-| **The Banker** | Founded a private bank, now chairs its risk committee | Regulators, audit, how a bank buys |
-| **The SaaS King** | Built and sold an enterprise software company | Pricing, sales cycle, whether the sale repeats |
-| **The Data Baron** | Backs Indian fintech infrastructure (AA, bureaus, analysers) | Data access, moats, competitors |
-| **The Vulture** | Made a fortune buying bad loans | Whether the signals actually predict default |
+| Alex Hormozi (offers, pricing) | 3 | How to sell and price is his pillar |
+| Paul Graham (product, startups) | 3 | Zero lender conversations: does anyone want this? |
+| Jeff Bezos (strategy) | 2 | A vs B is a strategic bet with different reversibility |
+| Warren Buffett (money) | 2 | Downside for a team with no cash |
+| Naval Ravikant (leverage) | 2 | Own the customer, or rent a partner's channel |
+| Codie Sanchez (deals) | 2 | Partner deal terms versus going direct |
+| Elon Musk (first principles) | 2 | What is the real constraint? |
+| Gary Vaynerchuk (attention) | 1 | Enterprise sale, so attention only at the edges |
+| Gino Wickman (operations) | 1 | No operations yet |
 
----
+## Verdict: GO WITH CONDITIONS on option A
 
-## Round 1: The roast
+Option scores: **A 7.2 · B 4.1 · C 2.1** (weighted). Confidence 6/10, spread 2. All nine seats ended on A.
 
-### The Banker
-> "You built the *explaining* agent first. Cute. My risk committee does not buy explanations. It buys **fewer losses and a clean audit**. Your thresholds file literally says `made-up, not validated`. You have three signals and five reasons. My existing EWS has forty-plus triggers. So why would I add a sixth vendor to my core-banking integration list?"
+**The call:** sell direct to NBFCs, narrowly. Run one **free backtest** of agent 1 on one NBFC's anonymised closed loans, **inside the lender's own systems** so no data leaves. Get a **per-loan price signed before the backtest starts**, owed only if the backtest hits the bar. Keep a partner (B) as a **non-exclusive fallback for data**, not as the first sale.
 
-- Point taken: in `config/thresholds.json`, all three thresholds are placeholders.
-- Point taken: RBI's 2026 directions require an EWS *linked to core banking* [1]. A tool that does not integrate is a demo, not a product.
-- Partly fair. The narrow set of signals is deliberate for v1, but our pitch has to say that out loud instead of hoping nobody counts.
+## Main takeaways
 
-### The SaaS King
-> "One SIDBI tender with an ₹8.2 lakh bid deposit is not a market, it's a **rumour with a PDF**. Government tenders take 9 to 18 months and go to the lowest bidder. Who's your second customer? Your third? And how do you charge: per loan, per seat, per memo? You don't know. That's not a business, that's a capstone."
+1. **Proof is the constraint, not code or distribution.** On made-up data, a lender's belief that LoanGuard works is zero. Only a backtest on a real loan book changes that (Hormozi, Value Equation). Every seat said to stop adding agent code before talking to lenders.
+2. **Only the lender holds the outcome labels.** Which loans actually went 90+ days overdue sits with the lender. A vendor partner can't give us that, so B adds a gatekeeper without solving the problem (Elon).
+3. **The moat is the learning, not the software.** The code is cheap to copy. What builds up is knowing which signals came before which defaults, and selling direct keeps that with us (Naval).
+4. **No vendor licenses an unproven module.** Codie, the only seat for B, moved to A for this reason.
+5. **Free backtest, priced conversion.** A fee before any proof blocks the data we need (Elon). Free with no commitment only gets polite yeses (Hormozi, Graham, Naval). So: free backtest, price signed up front, paid only if it works.
+6. **Lower the data ask.** "Ask to sit in their office for a week and run the code on 200 closed loans on their machine" (Graham). Register an LLP, use an NDA through the college, and write a one-page security note (Wickman, Codie, Elon).
+7. **Somebody has to own sales after graduation.** The most likely way this dies is drift, not a decision (Wickman). Name one owner by 31 Jan 2027.
+8. **Never risk ruin.** No SIDBI bid deposit (₹8.2 lakh), no debt, no personal guarantees (Buffett).
 
-- Point taken: the handoff doc already lists "one SIDBI tender is not proof of a market" as a weak point.
-- Point taken: our price is untested (deck slide 6).
-- The tender timeline is the panellist's *assumption*. We have not verified it.
+## The bar the council set for the backtest
 
-### The Data Baron
-> "Your Data agent is the thinnest agent in the deck. Your own handoff says so. And you can't even get the data: AA access needs a licensed, Sahamati-certified lender. Perfios already reads GST and bank statements at approval. **What stops them from shipping 'monitoring' as a checkbox next quarter?** Your moat is one sentence: 'we found none that combines…'."
+Flag **at least 50%** of loans that went 90+ days overdue, **60 or more days early**, while flagging **no more than 10%** of the book. Six seats named this same bar on their own.
 
-- Point taken: the moat today is a search result, not an asset.
-- Point taken: the dependency on Account Aggregator data is real. We cannot be the FIU; the lender has to be.
-- Counter: the evidence-row discipline (every figure traces to a row, and code blocks a mismatch) is hard to add on as a checkbox afterwards. It is only a moat if buyers pay for auditability.
+## Dates
 
-### The Vulture
-> "I've bought thousands of MSME NPAs. A GST-to-bank gap of 15% is Tuesday for a seasonal kirana wholesaler. **Show me your false-positive rate.** You can't, your data is made up. If your analysts get 200 'watch' memos a week and 190 are noise, they'll ignore all 200, and the one real fraud sails through. Alert fatigue kills every EWS."
+| By | What |
+|---|---|
+| 31 Jan 2027 | One named sales owner; 100 outreaches and 10 calls with NBFC credit heads |
+| 15 Feb 2027 | 15 conversations logged |
+| 15 Mar 2027 | One signed backtest letter with a conditional price; otherwise switch to a non-exclusive vendor for data |
+| 30 Jun 2027 | Paid pilot signed, if the backtest cleared the bar |
 
-- Point taken: this is our **riskiest assumption** (handoff §6). No public false-positive data exists, and synthetic data cannot test predictive power.
-- Partly answered in the design: "seasonal dip" is in the reason vocabulary, and the agent is only called for watch and concern verdicts. But nothing yet compares a borrower's figures against the *same month last year*.
-
-### Roast scorecard (panel's view, out of 10)
-
-| | Banker | SaaS King | Data Baron | Vulture |
-|---|---|---|---|---|
-| Problem is real | 8 | 7 | 8 | 9 |
-| Agent design is safe | 9 | 6 | 7 | 7 |
-| Will someone pay | 5 | 3 | 4 | 5 |
-| Defensible | 4 | 3 | 3 | 4 |
-
-**Panel consensus:** *"The safety design is the best thing here. Code owns the verdict and the agent can't invent numbers. Sell **that**. The business case is a hypothesis with good footnotes."*
-
----
-
-## Round 2: Our business questions to the billionaires
-
-We asked about designing the agent so it sells after the course. Each question has the panel's answer, then what we will do about it.
-
-### Q1. Who exactly signs the cheque, and what makes them sign?
-**The Banker:** "The Chief Risk Officer signs. Credit monitoring uses it. Internal audit vetoes it. Design for the veto first. The CRO needs one number: *how many accounts did this flag before they turned SMA-1 or SMA-2?* Audit needs one artefact: *show me why the model said this.* You already have the second. Build the first."
-**What we do:** keep the evidence-row trail as the main selling point. Add a "flagged before SMA" metric to the pilot plan (see Q5).
-
-### Q2. How should we price it?
-**The SaaS King:** "Not per seat; risk teams are tiny. Not per memo; that punishes you for being useful. Charge **per monitored loan per month**, with a floor. It scales with their book, and they budget for it like bureau pulls. Start with a paid pilot capped at a fixed fee so procurement can approve it without a tender."
-**What we do:** pricing model = per active monitored loan per month, with a minimum and a fixed-fee pilot. The actual rupee figure is an *assumption* to test in lender interviews. We do **not** quote a number yet.
-
-### Q3. NBFCs or banks first?
-**The SaaS King and the Banker, who agree for once:** "NBFCs. Middle- and upper-layer NBFCs now need an EWS framework [2]. They decide in weeks, not tender cycles. Banks come later, when you can show a reference NBFC customer and pass an InfoSec review."
-**What we do:** this matches deck slide 6. NBFCs first stays the plan. The SIDBI tender is a signal of demand, not our first sale.
-
-### Q4. We can't access AA data ourselves. Is that a dealbreaker?
-**The Data Baron:** "No, it's your distribution model. **Don't be a data company. Be the software the lender runs on its own consented data.** The lender is the FIU and already pulls AA data for underwriting. You plug in after that pull. Ship as something that runs inside their cloud or VPC, so no borrower data leaves the lender. That also kills half the InfoSec questions."
-**What we do:** the Data agent's input contract stays a "borrower file" the *lender* supplies. Add "runs in lender's environment; LoanGuard never stores borrower data" as a design rule.
-
-### Q5. How do we prove the signals work without real data?
-**The Vulture:** "Run a **retro-pilot**. Ask one NBFC for 24 months of anonymised history on loans that later went bad and loans that didn't. Run LoanGuard as if it were month 1 and replay forward. Count how many bad loans got a watch or concern verdict *before* they went 30+ DPD, and how many good loans got noise. That's your sales deck. Nothing else matters."
-**What we do:** the retro-pilot becomes the main post-course milestone. The agent design already supports it, because verdicts are deterministic code and replays are reproducible. We need a replay harness that steps `reporting_month` forward.
-
-### Q6. How do we stop analysts ignoring the memos (alert fatigue)?
-**The Vulture:** "Make the analyst's dismissal *teach* the system. Every dismiss needs a reason from a short list. Track precision per signal per lender. If a signal is noise for a lender, the risk team raises its threshold *in config*, not the model."
-**The Banker:** "And cap volume. A ranked queue with the top 20 a day beats 200 unranked memos."
-**What we do:** capture the analyst's decision and a dismiss reason with every memo. Report precision per signal. Thresholds stay in config, owned by the risk team, so this fits ADR 0001. Add a year-over-year same-month baseline so the "seasonal dip" reason is backed by a figure.
-
-### Q7. What's our moat if Perfios or FinBox adds monitoring?
-**The Data Baron:** "Three things, in this order. (1) **Auditability as a product**: no number in a memo that code didn't compute, and every claim traced to a row. Make it certifiable against RBI's FREE-AI 'Understandable by Design' principle [4]. (2) **Lender-specific tuning data**: after 12 months, your thresholds and dismissal history at a lender are switching costs. (3) **Small-loan focus**: incumbents' unit economics push them toward big tickets. Be the best at ₹10 lakh to ₹3 crore."
-**What we do:** position LoanGuard as an "explainable, auditable EWS for the sub-₹3 crore MSME book". It sits next to the lender's existing analyser instead of competing with it.
-
-### Q8. Could a lender just build this in-house?
-**The SaaS King:** "Sure, the same way they could build their own core banking. They won't, if you are cheaper than one risk analyst's salary and already passed their audit. Your enemy isn't in-house build, it's **'do nothing'**. Price below one analyst's salary and the decision is easy."
-**What we do:** frame the price against one credit-monitoring FTE. An *assumption* for interviews: does the pilot replace analyst hours, or let the same team cover more loans?
-
-### Q9. If we only have two weeks, what do we cut?
-**All four:** "Cut anything that isn't on the path to the retro-pilot. A pretty UI: cut. A live LLM provider choice: defer, because the agent is provider-agnostic already (`call_model` is injected). **Keep:** Data agent → verdict → Analysis agent → Memo agent → code check, end to end on synthetic data, plus the decision log."
-**What we do:** this matches the week-one plan on slide 8. We add the decision log as a stretch goal.
-
-### Q10. One sentence we should be able to say to a buyer after the course?
-**The Banker:** *"LoanGuard reads the GST and bank data you already pull, and every month it tells your analysts which small MSME loans changed and why, with every number traced to a source row, before the EMI bounces."*
-
----
+**Kill criteria:** no signed data agreement after 15 to 20 real conversations, or a backtest that misses the bar. Then stop and choose B or C.
 
 ## What we change in the agent design because of the roast
 
-| # | Change | Why (who pushed) | Where |
-|---|---|---|---|
-| 1 | Record the analyst's decision and a dismiss reason for every memo | Alert fatigue, and lender-specific tuning becomes a moat (Vulture, Data Baron) | New, after the Memo agent |
-| 2 | Report precision per signal from the decision log | Proves value, guides threshold changes (Vulture) | New report, code only |
-| 3 | Add a same-month-last-year figure to the baseline | So the "seasonal dip" reason has a figure behind it (Vulture) | `loanguard/verdict.py` figures |
-| 4 | Thresholds per lender in config, changed by the risk team, never by the model | Fits ADR 0001; makes tuning auditable (Banker) | `config/thresholds.json` |
-| 5 | Replay harness: step `reporting_month` across history | Enables the retro-pilot (Vulture) | New script |
-| 6 | Stable evidence IDs from source-system keys | Audit can't accept IDs that renumber (Banker); known limit in handoff §10 | `loanguard/verdict.py` |
-| 7 | Design rule: runs in the lender's environment, stores no borrower data | Removes AA licence problem and InfoSec objections (Data Baron) | Glossary / ADR candidate |
-| 8 | Ranked queue with a daily cap | Analysts act on the top of the list (Banker) | Memo ordering |
+| # | Change | Why (seat) |
+|---|---|---|
+| 1 | Backtest harness: replay agent 1 month by month (stepping `reporting_month`) over closed loans and report the share of defaults flagged, how early, and the share of the book flagged | The whole sales case rests on this number (Hormozi, Elon, Bezos) |
+| 2 | Runs entirely inside the lender's environment; no borrower data leaves | Answers the data-trust constraint (all seats) |
+| 3 | Thresholds per lender in config, changed by the risk team, never by the model | Fits ADR 0001; tuning becomes the lender's own learning (Naval) |
+| 4 | Record the analyst's decision and a dismiss reason with every memo | Shows precision and fights alert fatigue (Buffett, Graham) |
+| 5 | Stable evidence IDs from source-system keys | Audit can't accept IDs that renumber (handoff §10) |
+| 6 | Pause agents 2 to 4 until agent 1 shows lift on a real backtest | "Delete the step" (Elon), "playing house" (Graham) |
 
-None of these changes affects the safety rule in ADR 0001. Code still computes every verdict and figure.
+None of these changes affects ADR 0001. Code still computes every verdict and figure.
 
 ## Questions to take into lender interviews
 
-1. How many MSME loans under ₹3 crore does one credit-monitoring analyst watch today? How long does one warning sign take to review?
-2. Would you share 24 months of anonymised loan history for a retro-pilot? What approval would that need?
-3. Who owns the EWS budget: risk, credit monitoring, or IT?
-4. Do you pay for bureau pulls or bank-statement analysis per loan? What range is acceptable *per loan per month* for monitoring?
-5. What would make your internal audit reject a vendor's AI memo?
-
-## Verdict of the Roast Room
-
-- **Survived:** the safety architecture. The code-owned verdict, the validated agent replies, the evidence-row trail and the rule that people decide.
-- **Burned:** the market proof (one tender), pricing (none), the moat (one search sentence) and predictive power (untested).
-- **Next step that matters most:** a retro-pilot with one NBFC. Every panellist pointed there.
+1. What did your last 20 MSME defaults look like 90 days before? (Hormozi)
+2. What did you miss last year on loans under ₹3 crore? (Graham)
+3. Could we run our code on 200 closed loans on your machine, so no data leaves? (Graham, Elon)
+4. If a backtest flagged half your defaults 60 days early, what would you pay per loan per month? (Hormozi, Naval)
+5. What would your infosec or internal audit need to see from us? (Buffett, Wickman)
