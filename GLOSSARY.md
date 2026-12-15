@@ -20,6 +20,16 @@ _Avoid_: Record, source, reference
 One of the three v1 checks that code evaluates on a borrower file: GST sales against bank credits, late GST filings, bounced EMIs.
 _Avoid_: Indicator, flag, rule
 
+**Flagged signal**:
+A signal whose figure crosses its threshold, as decided by code. Only flagged signals may become warning signs.
+_Avoid_: Triggered rule, positive result
+
+**Lookback window**:
+The latest three months of a borrower file, which drive the warning signs.
+
+**Baseline**:
+The twelve-month figures supplied alongside the lookback window for context. Agents cite them but never average or compute them.
+
 **Warning sign**:
 A signal that the Analysis agent has judged relevant for a borrower, backed by one or more evidence row IDs.
 _Avoid_: Alert, issue, red flag
