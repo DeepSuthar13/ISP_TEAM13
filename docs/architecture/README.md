@@ -26,7 +26,7 @@ flowchart LR
 | Reply checks (IDs, figures, rules, retry) | **Code** (`loanguard/analysis.py`) | Built |
 | Model call (one function, replaced by a fake in tests) | (`loanguard/model.py`) | Placeholder, live call is a separate task |
 | Memo agent and code check of memo figures | Agent / code | Not built (later phase) |
-| Analyst decision and audit log | Human | Designed in [wireframes](../design/README.md), not built |
+| Analyst decision and audit log | Human | Not built; design pending (see [design](../design/README.md)) |
 
 ## Rules the design keeps
 - Code computes flags and the verdict. The agent never sets the verdict. See [ADR-0001](../decisions/README.md).
