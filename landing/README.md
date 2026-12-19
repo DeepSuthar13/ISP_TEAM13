@@ -16,3 +16,4 @@ npm run build    # output in dist/
 - `sphere.html` + `src/components/`: the earlier blue holographic-sphere hero (open at `/sphere.html`).
 
 Performance: scene is lazy-loaded, device pixel ratio capped at 1.75, fewer particles under 768px, and `prefers-reduced-motion` slows motion and disables parallax. If WebGL is unavailable the page still shows the copy.
+- `app.html` + `src/app/`: the LoanGuard console (sign in, borrowers, data, transactions, analysis, report, evidence, decide). It talks to the agent server in `../agent`. `npm run dev` forwards `/api` to `localhost:8787`, so start the agent first (`cd ../agent && node src/server.js`). Open `http://localhost:5173/app.html`. After `npm run build` the agent server serves the site itself at `http://localhost:8787/app.html`.

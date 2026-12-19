@@ -94,7 +94,8 @@ export function Cursor() {
 }
 
 /* Button that leans toward the pointer. */
-export function Magnetic({ strength = 0.32, children, ...props }) {
+export function Magnetic({ strength = 0.32, as = 'a', children, ...props }) {
+  const Tag = motion[as]
   const ref = useRef(null)
   const x = useSpring(0, { stiffness: 220, damping: 15, mass: 0.4 })
   const y = useSpring(0, { stiffness: 220, damping: 15, mass: 0.4 })
@@ -105,10 +106,10 @@ export function Magnetic({ strength = 0.32, children, ...props }) {
   }
   const leave = () => { x.set(0); y.set(0) }
   return (
-    <motion.a ref={ref} data-ui style={{ x, y }} onPointerMove={move} onPointerLeave={leave}
+    <Tag ref={ref} data-ui style={{ x, y }} onPointerMove={move} onPointerLeave={leave}
       whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }} {...props}>
       {children}
-    </motion.a>
+    </Tag>
   )
 }
 
