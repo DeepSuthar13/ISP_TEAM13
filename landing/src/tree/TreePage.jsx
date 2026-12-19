@@ -1,5 +1,7 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
-import { motion, useScroll, useTransform } from 'framer-motion'
+import { useRef } from 'react'
+import { motion, useScroll, useTransform, useSpring } from 'framer-motion'
+import { Cursor, Magnetic, Tilt, usePointerInput, useLetterField } from './ui.jsx'
 
 const TreeScene = lazy(() => import('./TreeScene.jsx'))
 
@@ -15,6 +17,10 @@ const inView = (delay = 0) => ({
   viewport: { once: true, margin: '-80px' },
   transition: { duration: 0.9, delay, ease },
 })
+
+const Letters = ({ text }) => text.split('').map((c, i) => <span className="ch" key={i}>{c}</span>)
+
+const SIGNALS = ['Sales vs bank gap', 'Late GST filing', 'Bounced EMI', 'Falling balances', 'Missing months of data', 'Credits from the owner’s other company', 'Every number linked to its evidence']
 
 const STEPS = [
   { n: '01', t: 'Collect', d: 'Each month, with the borrower’s consent, GST returns and bank statements arrive through the Account Aggregator. The EMI record comes from your own loan system.' },
@@ -39,11 +45,17 @@ export default function TreePage() {
     } catch { setWebgl(false) }
   }, [])
 
-  const { scrollY } = useScroll()
+  usePointerInput()
+  const h1 = useRef(null)
+  useLetterField(h1)
+  const { scrollY, scrollYProgress } = useScroll()
   const stageOpacity = useTransform(scrollY, [0, 600], [1, 0.16])
+  const bar = useSpring(scrollYProgress, { stiffness: 120, damping: 24 })
 
   return (
     <>
+      <Cursor />
+      <motion.div className="progress" style={{ scaleX: bar }} />
       <motion.div className="stage" aria-hidden="true" style={{ opacity: stageOpacity }}>
         <div className="stage__bg" />
         {webgl && <Suspense fallback={null}><TreeScene /></Suspense>}
@@ -66,12 +78,12 @@ export default function TreePage() {
         <section className="hero" id="top">
           <div className="hero__copy">
             <motion.p className="eyebrow" {...rise(0.25)}>AI early-warning for MSME lending</motion.p>
-            <h1 className="h1" aria-label="Catch loan stress while it is still a whisper.">
+            <h1 className="h1" ref={h1} aria-label="Catch loan stress while it is still a whisper.">
               {['Catch', 'loan', 'stress', 'while', 'it’s', 'still'].map((w, i) => (
                 <motion.span key={i} className="w" aria-hidden="true"
                   initial={{ opacity: 0, y: 30, filter: 'blur(10px)' }}
                   animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-                  transition={{ duration: 1.1, delay: 0.4 + i * 0.07, ease }}>{w}</motion.span>
+                  transition={{ duration: 1.1, delay: 0.4 + i * 0.07, ease }}><Letters text={w} /></motion.span>
               ))}
               <motion.span className="w nowrap" aria-hidden="true"
                 initial={{ opacity: 0, y: 30, filter: 'blur(10px)' }}
@@ -84,17 +96,27 @@ export default function TreePage() {
               and a person decides.
             </motion.p>
             <motion.div className="cta" {...rise(1.3)}>
-              <motion.a className="btn btn--gold" href="#demo" whileHover={{ y: -2, scale: 1.02 }} whileTap={{ scale: 0.98 }}>
+              <Magnetic className="btn btn--gold" href="#demo">
                 Request a demo
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
-              </motion.a>
-              <motion.a className="btn btn--ghost" href="#how" whileHover={{ y: -2, scale: 1.02 }} whileTap={{ scale: 0.98 }}>
+              </Magnetic>
+              <Magnetic className="btn btn--ghost" href="#how">
                 See how it works
-              </motion.a>
+              </Magnetic>
             </motion.div>
           </div>
+          <motion.p className="hint" {...rise(2.4)} aria-hidden="true">
+            <span className="hint--fine">Move your cursor through the tree · click to send a pulse · drag to rotate · try the coins</span>
+            <span className="hint--coarse">Touch the tree · tap to send a pulse · drag to rotate</span>
+          </motion.p>
           <motion.div className="scrollhint" {...rise(2)} aria-hidden="true"><span /></motion.div>
         </section>
+
+        <div className="marquee" aria-hidden="true">
+          <div className="marquee__track">
+            {[...SIGNALS, ...SIGNALS].map((t, i) => (<span key={i}><i />{t}</span>))}
+          </div>
+        </div>
 
         <section className="section" id="how">
           <motion.div className="section__head" {...inView()}>
@@ -103,11 +125,11 @@ export default function TreePage() {
           </motion.div>
           <div className="steps">
             {STEPS.map((s, i) => (
-              <motion.article className="card" key={s.n} {...inView(i * 0.08)}>
+              <Tilt className="card" key={s.n} {...inView(i * 0.08)}>
                 <span className="card__n">{s.n}</span>
                 <h3>{s.t}</h3>
                 <p>{s.d}</p>
-              </motion.article>
+              </Tilt>
             ))}
           </div>
         </section>
@@ -120,10 +142,10 @@ export default function TreePage() {
           </motion.div>
           <div className="verdicts">
             {VERDICTS.map((v, i) => (
-              <motion.div className="verdict" key={v.k} {...inView(i * 0.07)}>
+              <Tilt className="verdict" key={v.k} max={12} {...inView(i * 0.07)}>
                 <span className={'chip ' + v.c}>{v.k}</span>
                 <p>{v.d}</p>
-              </motion.div>
+              </Tilt>
             ))}
           </div>
           <motion.div className="principles" {...inView(0.1)}>
@@ -161,8 +183,8 @@ export default function TreePage() {
             <h2 className="h2">See every loan before it becomes a problem.</h2>
             <p className="sub">Built for risk teams at banks and NBFCs that need an early-warning system for small business loans.</p>
             <div className="cta cta--center">
-              <a className="btn btn--gold" href="#top">Request a demo</a>
-              <a className="btn btn--ghost" href="#how">Read how it works</a>
+              <Magnetic className="btn btn--gold" href="#top">Request a demo</Magnetic>
+              <Magnetic className="btn btn--ghost" href="#how">Read how it works</Magnetic>
             </div>
           </motion.div>
         </section>

@@ -200,12 +200,15 @@ export function buildTree({ seed = 11, maxDepth = 8, cap = 32000, roots = true }
     }
   }
 
+  let maxDist = 0
+  for (const d of L.dist) if (d > maxDist) maxDist = d
+  for (const d of A.dist) if (d > maxDist) maxDist = d
   const f = (a) => new Float32Array(a)
   return {
     lines: { pos: f(L.pos), col: f(L.col), dist: f(L.dist), rand: f(L.rand), depth: f(L.depth) },
     arcs: { pos: f(A.pos), col: f(A.col), dist: f(A.dist), rand: f(A.rand), depth: f(A.depth) },
     nodes: { pos: f(N.pos), phase: f(N.phase), size: f(N.size), dist: f(N.dist), rand: f(N.rand), depth: f(N.depth) },
     tips,
-    stats: { segments: segs, nodes: N.phase.length, arcs, tips: tips.length },
+    stats: { maxDist, segments: segs, nodes: N.phase.length, arcs, tips: tips.length },
   }
 }

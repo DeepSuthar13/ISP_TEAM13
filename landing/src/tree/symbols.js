@@ -88,3 +88,50 @@ export function makeGlow() {
   t.colorSpace = THREE.SRGBColorSpace
   return t
 }
+
+// Embossed gold coin faces (₹, $, €). Redrawn once webfonts are ready.
+function drawCoin(c, sym) {
+  const g = c.getContext('2d')
+  const grd = g.createRadialGradient(190, 170, 20, 256, 256, 320)
+  grd.addColorStop(0, '#fff0b8')
+  grd.addColorStop(0.45, '#e6b24a')
+  grd.addColorStop(1, '#a8661c')
+  g.fillStyle = grd
+  g.fillRect(0, 0, 512, 512)
+  g.lineWidth = 16
+  g.strokeStyle = 'rgba(110,62,8,0.6)'
+  g.beginPath(); g.arc(256, 256, 238, 0, 6.283); g.stroke()
+  g.lineWidth = 6
+  g.strokeStyle = 'rgba(255,244,200,0.7)'
+  g.beginPath(); g.arc(256, 256, 214, 0, 6.283); g.stroke()
+  g.fillStyle = 'rgba(120,70,12,0.55)'
+  for (let i = 0; i < 56; i++) {
+    const a = (i / 56) * 6.283
+    g.beginPath(); g.arc(256 + Math.cos(a) * 190, 256 + Math.sin(a) * 190, 5, 0, 6.283); g.fill()
+  }
+  g.textAlign = 'center'
+  g.textBaseline = 'middle'
+  g.font = '700 250px Fraunces, "Segoe UI", Arial, sans-serif'
+  g.fillStyle = 'rgba(95,52,6,0.75)'
+  g.fillText(sym, 262, 272)
+  g.fillStyle = 'rgba(255,250,220,0.8)'
+  g.fillText(sym, 250, 250)
+  const t = g.createLinearGradient(0, 150, 0, 370)
+  t.addColorStop(0, '#ffe29a')
+  t.addColorStop(1, '#c98a2c')
+  g.fillStyle = t
+  g.fillText(sym, 256, 262)
+}
+
+export function makeCoinTextures() {
+  return ['₹', '$', '€'].map((sym) => {
+    const c = document.createElement('canvas')
+    c.width = c.height = 512
+    drawCoin(c, sym)
+    const t = new THREE.CanvasTexture(c)
+    t.colorSpace = THREE.SRGBColorSpace
+    t.anisotropy = 8
+    document.fonts?.load('700 200px Fraunces').then(() => { drawCoin(c, sym); t.needsUpdate = true }).catch(() => {})
+    return t
+  })
+}
