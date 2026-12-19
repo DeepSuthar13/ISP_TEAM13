@@ -18,7 +18,16 @@ data API (AA / GST / loan system) -> rules.py (verdict) -> Agent 1 Transaction R
 | `offline_llm.py` | Rule-based stand-in for dev/tests. **Not an AI.** |
 | `decisions.py` | Append-only decision log |
 
-## Run
+## Website (mock UI for the wireframe screens)
+```bash
+pip install -r requirements.txt
+python -m loanguard web            # then open http://127.0.0.1:8000
+```
+Sign in with `priya@yournbfc.example` (analyst) or `neha@yournbfc.example` (manager), any password.
+With no `ANTHROPIC_API_KEY` it uses the offline stand-in (not AI) and simulates the Kiran Auto Parts AI failure.
+With a key set it calls Claude for real.
+
+## Command line
 ```bash
 pip install -r requirements.txt
 export ANTHROPIC_API_KEY=...               # real agents

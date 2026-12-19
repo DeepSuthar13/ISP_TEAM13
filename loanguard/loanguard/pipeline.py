@@ -40,12 +40,15 @@ def run_borrower(borrower_id, source, llm):
            "reader": {"status": "not_run", "attempts": []},
            "analysis": {"status": "not_run", "attempts": [], "output": None}}
     if rules.verdict == "insufficient evidence":
+        res["checks"], res["lines"] = [], []
         return res  # months missing: no AI agent runs
     months = last_months(data)
     labels, rlog = agents.run_reader(data, months, llm)  # agent 1 reads every borrower's bank lines
     res["reader"] = {"status": "accepted" if labels else "failed", "attempts": rlog}
     summary = agents.label_summary(data, months, labels) if labels else None
     res["labels"] = summary
+    res["checks"] = [{"id": i, "value": v, "warn_at": t} for i, v, t in rules.checks]
+    res["lines"] = [{**l, "label": (labels or {}).get(l["id"])} for l in agents.reader_lines(data, months)]
     if not rules.warnings:
         return res  # agent 2 runs only when there is at least one warning
     out, alog, inp = agents.run_analysis(data, rules, summary, llm)

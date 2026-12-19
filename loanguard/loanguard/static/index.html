@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LoanGuard</title>
+<style>
+:root{--ink:#161b2e;--mut:#5d6479;--line:#e3e6ef;--bg:#f3f4f9;--ind:#3b43c4;--red:#b42318;--redbg:#fde8e6;--amb:#9a6700;--ambbg:#fdf1d3;--grn:#067647;--grnbg:#dff6e9;--gry:#475467;--grybg:#e8eaf1;--pur:#7b3fe4;--blue:#2563c9}
+*{box-sizing:border-box}body{margin:0;font:14px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:var(--ink);background:var(--bg)}
+button{font:inherit;cursor:pointer}a{color:var(--ind)}
+.logo{display:inline-flex;align-items:center;gap:10px;font-weight:700;font-size:20px}.logo i{width:30px;height:30px;border-radius:8px;background:var(--ind);color:#fff;display:grid;place-items:center;font-style:normal}
+.nav{display:flex;align-items:center;gap:28px;background:#fff;border-bottom:1px solid var(--line);padding:0 28px;height:56px}
+.nav a{color:var(--mut);text-decoration:none;padding:17px 2px;border-bottom:2px solid transparent;font-weight:600;cursor:pointer}.nav a.on{color:var(--ind);border-color:var(--ind)}
+.nav .who{margin-left:auto;text-align:right;font-size:12px;color:var(--mut)}.nav .who b{display:block;color:var(--ink);font-size:14px}
+.wrap{max-width:1180px;margin:0 auto;padding:24px 28px 100px}
+h1{margin:0 0 4px;font-size:26px}h2{margin:0 0 12px;font-size:16px}.sub{color:var(--mut)}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:18px;margin-bottom:16px}
+.grid{display:grid;gap:16px}.g4{grid-template-columns:repeat(4,1fr)}.g2{grid-template-columns:1fr 1fr}.g3{grid-template-columns:1fr 1fr 1fr}.g-main{grid-template-columns:2fr 1fr}
+@media(max-width:900px){.g4,.g2,.g3,.g-main{grid-template-columns:1fr}}
+.pill{display:inline-block;padding:2px 10px;border-radius:99px;font-size:12px;font-weight:700}
+.v-concern{background:var(--redbg);color:var(--red)}.v-watch{background:var(--ambbg);color:var(--amb)}.v-no{background:var(--grnbg);color:var(--grn)}.v-ins{background:var(--grybg);color:var(--gry)}
+.tile{border-left:4px solid;padding:14px 16px}.tile b{font-size:28px;display:block}
+.t-concern{border-color:var(--red)}.t-watch{border-color:var(--amb)}.t-ins{border-color:var(--gry)}.t-no{border-color:var(--grn)}
+table{width:100%;border-collapse:collapse}th{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);text-align:left;padding:8px 10px;border-bottom:1px solid var(--line)}
+td{padding:11px 10px;border-bottom:1px solid var(--line);vertical-align:top}tr:last-child td{border:0}.num{text-align:right;font-variant-numeric:tabular-nums}
+.mono{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px}
+.btn{border:1px solid var(--line);background:#fff;border-radius:8px;padding:8px 16px;font-weight:600}.btn.p{background:var(--ind);color:#fff;border-color:var(--ind)}.btn.g{background:var(--grn);color:#fff;border-color:var(--grn)}
+.steps{display:flex;gap:6px;border-bottom:1px solid var(--line);margin:14px 0 18px;flex-wrap:wrap}
+.steps a{padding:10px 14px;color:var(--mut);cursor:pointer;font-weight:600;border-bottom:2px solid transparent;display:flex;gap:7px;align-items:center}
+.steps a.on{color:var(--ink);border-color:var(--ind)}.steps a span{width:20px;height:20px;border-radius:50%;background:var(--grybg);color:var(--gry);display:grid;place-items:center;font-size:11px}
+.steps a.ai1 span{background:#dbe7fb;color:var(--blue)}.steps a.ai2 span{background:#eadcfc;color:var(--pur)}
+.agent{border-radius:12px;padding:16px;border:1px solid}.a1{background:#eef4fe;border-color:#b9d0f5}.a2{background:#f6f0fe;border-color:#d7c2f7}
+.agent h3{margin:0 0 10px;font-size:16px}.a1 h3{color:var(--blue)}.a2 h3{color:var(--pur)}
+.kv{display:grid;grid-template-columns:90px 1fr;gap:4px 10px;font-size:13px}.kv dt{color:var(--mut);font-weight:600}.kv dd{margin:0}
+.chip{display:inline-block;border:1px dashed #c5cad8;color:#8a91a6;border-radius:99px;padding:2px 11px;margin:3px 6px 3px 0;font-size:13px}.chip.on{border:2px solid var(--pur);color:var(--pur);font-weight:700}
+.lab{display:inline-block;padding:2px 10px;border-radius:99px;font-size:12px;font-weight:600;background:#e4edfb;color:var(--blue)}.lab.owner{background:var(--redbg);color:var(--red)}.lab.cash{background:var(--grybg);color:var(--gry)}
+.bar{display:flex;height:30px;border-radius:7px;overflow:hidden;font-size:12px;font-weight:700;color:#fff;margin:8px 0}.bar div{display:grid;place-items:center;white-space:nowrap}
+.ok::before{content:"✓ ";color:var(--grn);font-weight:700}.bad::before{content:"✗ ";color:var(--red);font-weight:700}
+.note{border-left:3px solid var(--ind);background:#eceefc;padding:9px 13px;border-radius:0 8px 8px 0;margin:12px 0}
+.fail{background:var(--redbg);border:1px solid #f4b7b0;border-radius:12px;padding:16px;margin-bottom:16px}
+.accept{border-left:3px solid var(--grn);background:var(--grnbg);padding:8px 12px;margin-top:10px;font-size:13px}
+.opt{display:flex;gap:10px;border:1px solid var(--line);border-radius:10px;padding:12px;cursor:pointer}.opt.sel{border-color:var(--grn);background:var(--grnbg)}.opt b{display:block}
+textarea,input,select{width:100%;font:inherit;padding:10px 12px;border:1px solid #cfd4e2;border-radius:8px;background:#fff}
+label{display:block;font-weight:600;font-size:13px;margin:12px 0 5px}
+.login{display:grid;grid-template-columns:1fr 1fr;min-height:100vh}.login .l{background:var(--ind);color:#fff;padding:60px}.login .r{display:grid;place-items:center}
+.login .l h1{font-size:34px;line-height:1.2;margin:70px 0 14px}.login .l p{opacity:.9}.login .l .pt{background:rgba(255,255,255,.14);border-radius:10px;padding:12px 14px;margin-top:12px}
+@media(max-width:800px){.login{grid-template-columns:1fr}.login .l{padding:30px}.login .l h1{margin-top:20px}}
+.box{width:min(380px,90vw)}.sm{font-size:12px;color:var(--mut)}.err{color:var(--red);font-size:13px;margin-top:8px}
+.foot{position:fixed;left:0;right:0;bottom:0;background:#151a2c;color:#d9dcec;padding:10px 28px;font-size:13px;z-index:5}.foot b{color:#fff;margin-right:10px}
+@media print{.nav,.foot,.steps,.noprint{display:none!important}}
+</style></head><body>
+<div id="app"></div>
+<div class="foot" id="foot"></div>
+<script>
+const $=s=>document.querySelector(s), esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const VL={"concern":["v-concern","concern"],"watch":["v-watch","watch"],"no concern":["v-no","no concern"],"insufficient evidence":["v-ins","insufficient evidence"]};
+const pill=v=>`<span class="pill ${VL[v][0]}">${VL[v][1]}</span>`;
+const lakh=n=>"₹"+(n/100000).toFixed(1)+" lakh", rs=n=>"₹"+Math.abs(n).toLocaleString("en-IN");
+const REASONS=["seasonal dip","client payment delay","cash-flow strain","filing or data error","unexplained"];
+const LABEL={customer_payment:"Customer payment",cash_deposit:"Cash deposit",owner_other_company:"Owner's other company",emi_paid:"EMI paid",tax:"Tax",other:"Other"};
+const WARN={sales_bank_gap:"Sales vs bank money gap",late_gst_filing:"Late GST filing",bounced_emi:"Bounced EMI"};
+const USERS={"priya@yournbfc.example":["Priya S.","analyst"],"neha@yournbfc.example":["Neha D.","manager"]};
+let user=JSON.parse(sessionStorage.getItem("lg_user")||"null"), tab=1, cur=null, list=null;
+const api=async(u,o)=>{const r=await fetch(u,o);const j=await r.json();if(!r.ok)throw new Error(j.error||r.status);return j};
+const foot=(n,t,d)=>$("#foot").innerHTML=`<b>${n}</b><b>${t}</b>${d}`;
+
+function login(){
+  foot(1,"Sign in","Only the NBFC's own staff can sign in. Demo accounts: priya@yournbfc.example (analyst) or neha@yournbfc.example (manager), any password.");
+  $("#app").innerHTML=`<div class="login"><div class="l"><span class="logo"><i>L</i>LoanGuard</span>
+  <h1>Spot small-business loans in trouble, before a payment is missed.</h1>
+  <p>Each month, borrower data arrives through the Account Aggregator, with the borrower's consent. LoanGuard checks it and shows you only the borrowers that need attention.</p>
+  <div class="pt">🔎 Warning signs found by fixed rules, with proof for every number</div><div class="pt">✍️ Short AI explanations, plus questions to ask the borrower</div><div class="pt">👤 You make every decision. LoanGuard never acts on a loan.</div></div>
+  <div class="r"><form class="box" onsubmit="doLogin(event)"><h1>Sign in</h1><p class="sub">Use your NBFC work account.</p>
+  <label>Work email</label><input id="em" value="priya@yournbfc.example"><label>Password</label><input id="pw" type="password" value="demo-password">
+  <p><button class="btn p" style="width:100%;padding:11px">Sign in</button></p><div class="err" id="lerr"></div>
+  <p class="sm">New to LoanGuard? <a href="#" onclick="alert('In the real product your manager approves access requests. Not built in this mock.');return false">Request access</a></p></form></div></div>`;
+}
+function doLogin(e){e.preventDefault();const u=USERS[$("#em").value.trim().toLowerCase()];
+  if(!u||!$("#pw").value){$("#lerr").textContent="Unknown account or empty password (demo).";return}
+  user=u;sessionStorage.setItem("lg_user",JSON.stringify(u));home()}
+function logout(){sessionStorage.removeItem("lg_user");user=null;login()}
+function nav(on){return `<div class="nav"><span class="logo"><i>L</i>LoanGuard</span><a class="${on=="b"?"on":""}" onclick="home()">Borrowers</a><a class="${on=="d"?"on":""}" onclick="decisionsPage()">My decisions</a>
+ <div class="who"><b>${esc(user[0])}</b>${esc(user[1])} · NBFC credit team · <a href="#" onclick="logout();return false">Sign out</a></div></div>`}
+
+async function home(){
+  foot(3,"Analyst home: Borrowers to review","The boxes count how many borrowers need attention. The list is sorted most serious first.");
+  $("#app").innerHTML=nav("b")+`<div class="wrap"><p class="sub">Loading…</p></div>`;
+  list=await api("/api/borrowers");
+  const c=v=>list.filter(r=>r.verdict==v).length;
+  const tile=(v,cls,t)=>`<div class="card tile t-${cls}"><b>${c(v)}</b>${pill(v)} <span class="sub">${t}</span></div>`;
+  $("#app").innerHTML=nav("b")+`<div class="wrap"><h1>Good morning, ${esc(user[0].split(" ")[0])}</h1>
+  <p class="sub">December 2026 check is ready. Data arrived through the Account Aggregator (mock). Most serious first. ${list.length} borrowers assigned to you.</p>
+  <div class="grid g4">${tile("concern","concern","check these first")}${tile("watch","watch","one warning sign")}${tile("insufficient evidence","ins","data missing")}${tile("no concern","no","all fine")}</div>
+  <div class="card" style="padding:6px 12px"><table><tr><th>Borrower</th><th>Warning signs found</th><th>Your decision</th><th></th></tr>
+  ${list.map(r=>`<tr><td><b>${esc(r.borrower.name)}</b><div class="sm">${esc(r.borrower.id)} · ${esc(r.borrower.city)} · ₹${r.borrower.loan_lakh} lakh</div></td>
+  <td>${r.verdict=="insufficient evidence"?`<span class="sub">${12-r.completeness.bank} month(s) of bank data missing, so no judgement yet</span>`:r.warnings.length?r.warning_ids.map(i=>WARN[i]).join(" · "):`<span class="sub">None</span>`}</td>
+  <td class="sm">${r.decision?`<b>${esc(r.decision.decision.replace(/_/g," "))}</b><br>${esc(r.decision.user)}`:"Not decided"}</td>
+  <td><button class="btn ${r.verdict=="concern"&&!r.decision?"p":""}" onclick="openB('${r.borrower.id}')">Open</button></td></tr>`).join("")}</table></div>
+  <p class="sm">Agent ① reads every borrower's bank lines. Agent ② runs only when there is at least one warning sign.</p></div>`;
+}
+async function decisionsPage(){
+  foot(10,"My decisions","Every decision is saved with name and time and can't be edited.");
+  const h=await api("/api/decisions");
+  $("#app").innerHTML=nav("d")+`<div class="wrap"><h1>My decisions</h1><div class="card"><table><tr><th>When</th><th>Borrower</th><th>Decision</th><th>Note</th><th>By</th></tr>
+  ${h.map(x=>`<tr><td class="sm">${esc(x.at)}</td><td>${esc(x.borrower_id)}</td><td><b>${esc(x.decision.replace(/_/g," "))}</b></td><td>${esc(x.note)}</td><td>${esc(x.user)}</td></tr>`).join("")||`<tr><td colspan=5 class="sub">No decisions yet.</td></tr>`}</table></div></div>`;
+}
+async function openB(id,t){
+  if(!cur||cur.borrower.id!==id){$("#app").innerHTML=nav("b")+`<div class="wrap"><p class="sub">Running the check (fixed rules, then the AI agents)…</p></div>`;cur=await api("/api/borrowers/"+id);}
+  tab=t||1;render();
+}
+const STEPS=[["Data received",""],["Transactions","ai1"],["Analysis","ai2"],["Report","ai2"],["Evidence",""],["Decide",""]];
+const FOOT={1:["Data received: the first step","Shows what arrived and the raw numbers. Nothing has been checked yet, so there is no verdict on this screen."],
+2:["AI agent ①: Transaction Reader","Turns messy bank lines into plain labels."],
+3:["AI agent ②: Analysis","Top: the fixed rules set the verdict. Then agent ② explains what's wrong and why, using only the numbers it was given."],
+4:["Report and call questions (from agent ②)","No separate agent: the Analysis agent turns its findings into a page the analyst can file, plus questions for the call."],
+5:["Evidence rows: the proof","Every number links back to the original GST return, bank line or EMI record."],6:["Record decision","LoanGuard only records the choice; the analyst makes the call herself."]};
+function render(){
+  const r=cur,p=r.borrower,f=r.facts||{};
+  const failed=r.analysis.status=="failed";
+  if(failed&&tab>=3&&tab<=4)foot(8,"When the AI fails","Safety net: a wrong AI answer is never shown. The verdict and the facts still reach the analyst.");else foot(tab,...FOOT[tab]);
+  const body=[null,tData,tTrans,tAnalysis,tReport,tEvid,tDecide][tab](r,p,f);
+  $("#app").innerHTML=nav("b")+`<div class="wrap"><div style="display:flex;justify-content:space-between;align-items:flex-start"><div><h1>${esc(p.name)}</h1>
+  <div class="sub">${esc(p.id)} · ${esc(p.business)}, ${esc(p.city)} · Loan ₹${p.loan_lakh} lakh · December 2026 check</div></div>${tab>=3?pill(r.verdict):`<span class="sub">Step ${tab} of the check</span>`}</div>
+  <div class="steps noprint">${STEPS.map((s,i)=>`<a class="${s[1]} ${tab==i+1?"on":""}" onclick="tab=${i+1};render()"><span>${i+1}</span>${s[0]}</a>`).join("")}</div>${body}</div>`;
+}
+const next=(t,txt)=>`<div class="card noprint" style="display:flex;justify-content:space-between;align-items:center"><span>${txt}</span><button class="btn p" onclick="tab=${t};render()">Next →</button></div>`;
+function tData(r,p,f){
+  if(r.verdict=="insufficient evidence")var miss=`<div class="note"><b>insufficient evidence.</b> Months are missing, so no AI agent ran and no judgement is made.</div>`;else miss=`<div class="note">If any month were missing, the borrower would be marked <b>insufficient evidence</b> and no AI agent would run.</div>`;
+  const row=(n,d,src,got)=>`<tr><td><b>${n}</b><div class="sm">${d}</div></td><td>${src}</td><td><b>${got} of ${r.completeness.expected}</b></td><td style="color:${got==r.completeness.expected?"var(--grn)":"var(--red)"};font-weight:700">${got==r.completeness.expected?"✓ Complete":"✗ Missing "+(r.completeness.expected-got)}</td></tr>`;
+  const c=r.completeness;
+  return `<div class="grid g-main"><div class="card"><h2>What arrived this month</h2><table><tr><th>Data</th><th>Comes from</th><th>Months</th><th>Status</th></tr>
+  ${row("GST returns","GSTR-3B: sales reported to the tax department","Account Aggregator / GST, with the borrower's consent",c.gst)}
+  ${row("Bank statements","Every credit and debit","Account Aggregator, with the borrower's consent",c.bank)}
+  ${row("EMI record","Was each loan payment on time?","The NBFC's own loan system",c.emi)}</table>${miss}</div>
+  <div class="card"><h2>Key numbers, last 3 months (Oct to Dec)</h2>${f.gst_sales_lakh===undefined?`<p class="sub">Not computed: data is incomplete.</p>`:
+  `<table><tr><td>GST sales reported</td><td class="num"><b>₹${f.gst_sales_lakh.toFixed(1)} lakh</b></td></tr><tr><td>Money into the bank</td><td class="num"><b>₹${f.bank_credits_lakh.toFixed(1)} lakh</b></td></tr>
+  <tr><td>GST returns filed late</td><td class="num"><b>${f.late_gst_filings}</b></td></tr><tr><td>EMIs bounced</td><td class="num"><b>${f.bounced_emis}</b></td></tr></table>
+  <p class="sm">These are raw numbers only. Warning signs and the verdict come after agent ① has read the bank lines.</p>`}</div></div>
+  ${r.verdict=="insufficient evidence"?"":next(2,"Next step: AI agent ① reads the bank lines and labels each one.")}`;
+}
+function tTrans(r,p,f){
+  const A=`<div class="agent a1"><h3>① AI agent: Transaction Reader</h3><dl class="kv"><dt>Its job</dt><dd>Reads every bank line and says what kind of money it is.</dd><dt>It gets</dt><dd>Bank lines (borrower's name hidden) and a list of the owner's other companies.</dd>
+  <dt>It gives</dt><dd>One label per line.</dd><dt>Safety check</dt><dd>Labelled amounts must add up to the bank total. If not, one retry.</dd><dt>It never</dt><dd>Sets the verdict or decides anything.</dd></dl></div>`;
+  if(r.reader.status=="not_run")return `<div class="grid g-main"><div>${A}</div><div class="card"><h2>Not run</h2><p>Agent ① did not run because data months are missing (insufficient evidence).</p></div></div>`;
+  const L=r.lines||[], dec=L.filter(l=>l.date.startsWith("2026-12")).slice(0,8);
+  const s=r.labels&&r.labels.credits_by_type_rupees, tot=s?Object.values(s).reduce((a,b)=>a+b,0):0;
+  const seg=(k,c)=>s&&s[k]?`<div style="background:${c};width:${s[k]/tot*100}%">${LABEL[k].split(" ")[0]} ${lakh(s[k])}</div>`:"";
+  const att=r.reader.attempts.map((a,i)=>`<li>Attempt ${a.attempt}: <b>${a.status}</b>${a.errors.length?" – "+esc(a.errors.join("; ")):""}</li>`).join("");
+  return `<div class="grid" style="grid-template-columns:1fr 2fr">${A}<div class="card"><h2>December bank lines, before and after the agent <span class="sm">(${dec.length} of ${L.filter(l=>l.date.startsWith("2026-12")).length} shown)</span></h2>
+  <table><tr><th>Date</th><th>Bank line, as the bank wrote it</th><th class="num">Amount</th><th>Label from agent ①</th></tr>
+  ${dec.map(l=>`<tr><td>${esc(l.date.slice(5))}</td><td class="mono">${esc(l.description)}</td><td class="num">${l.amount<0?"−":"+"}${rs(l.amount)}</td><td>${l.label?`<span class="lab ${l.label=="owner_other_company"?"owner":l.label=="cash_deposit"?"cash":""}">${LABEL[l.label]}</span>`:"–"}</td></tr>`).join("")}</table></div></div>
+  <div class="grid g-main">${s?`<div class="card"><h2>Money into the bank by type, last 3 months (total ${lakh(tot)})</h2><div class="bar">${seg("customer_payment","var(--blue)")}${seg("cash_deposit","#8a93ab")}${seg("owner_other_company","var(--red)")}</div>
+  ${s.owner_other_company?`<p>Only <b>${lakh(s.customer_payment)}</b> came from real customers. <b style="color:var(--red)">${lakh(s.owner_other_company)}</b> came from the owner's other company, so the business is weaker than the bank total suggests.</p>`:`<p>Customer payments ${lakh(s.customer_payment)}, cash ${lakh(s.cash_deposit)}. Nothing from the owner's other companies.</p>`}</div>`:`<div class="fail"><b>Agent ① failed</b>: labels are unavailable. The rules still ran.</div>`}
+  <div class="card" style="border-color:#9bd7b6"><h2>Safety check <span class="pill v-ins">Automatic</span></h2><ul style="padding-left:0;list-style:none;margin:0"><li class="${r.reader.status=="accepted"?"ok":"bad"}">Labelled total = bank total, every line has exactly one label</li></ul><ol class="sm">${att}</ol></div></div>
+  ${next(3,"Next step: the fixed rules set the verdict, then agent ② explains it.")}`;
+}
+function ranked(r){const o=r.analysis.output;return o?o.ranked_warnings:r.warnings.map(w=>w.id)}
+function tAnalysis(r,p,f){
+  const chk=(r.checks||[]).map(c=>`${WARN[c.id]} <b>${c.value}${c.id=="sales_bank_gap"?"%":""}</b> ${c.value>=c.warn_at?"▲":"✓"} <span class="sm">(warn at ${c.warn_at}${c.id=="sales_bank_gap"?"%":""})</span>`).join(" &nbsp; ");
+  const rule=`<div class="card" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px"><div><b>Rule check</b> <span class="pill v-ins">Fixed rules</span> &nbsp; ${chk||"No checks: data incomplete."}</div><div>${r.warnings.length} warnings → ${pill(r.verdict)}</div></div>`;
+  if(r.analysis.status=="not_run")return rule+`<div class="card"><h2>AI agent ② did not run</h2><p>${r.verdict=="no concern"?"There are no warning signs, so agent ② has nothing to explain.":"Data is incomplete, so no AI agent runs."}</p></div>`;
+  const att=r.analysis.attempts.map(a=>`<li>Attempt ${a.attempt}: <b>${a.status}</b>${a.errors.length?" – "+esc(a.errors.join("; ")):""}</li>`).join("");
+  if(r.analysis.status=="failed")return rule+failBox(r)+`<div class="card"><h2>What happened</h2><ol class="sm">${att}</ol></div>`;
+  const o=r.analysis.output, chosen=new Set(o.reasons.map(x=>x.reason)), words=o.explanation.split(/\s+/).length;
+  const evl=ids=>ids.map(i=>`<a href="#" onclick="tab=5;render();return false">${esc(i)}</a>`).join(", ");
+  return rule+`<div class="grid" style="grid-template-columns:1fr 2fr 1fr"><div class="agent a2"><h3>② AI agent: Analysis</h3><dl class="kv"><dt>Its job</dt><dd>Explains which warnings matter most and why, then writes the report.</dd><dt>It gets</dt><dd>Numbers and the verdict from the rule check, plus agent ①'s labels. Names hidden.</dd><dt>It gives</dt><dd>Ranked warnings, up to 2 reasons, a short explanation and the report.</dd><dt>It never</dt><dd>Calculates numbers or changes the verdict.</dd></dl></div>
+  <div><div class="card"><h2>Which warnings matter most</h2>${o.ranked_warnings.map((w,i)=>`<p><span class="pill v-watch">${["1st","2nd","3rd"][i]}</span> <b>${WARN[w]}</b><br><span class="sm">Evidence: ${evl((r.warnings.find(x=>x.id==w)||{evidence_ids:[]}).evidence_ids.slice(0,4))}</span></p>`).join("")}</div>
+  <div class="card"><h2>Possible reasons <span class="sm">(possibilities, not facts; picked from a fixed list)</span></h2>${REASONS.map(x=>`<span class="chip ${chosen.has(x)?"on":""}">${chosen.has(x)?"✓ ":""}${x}</span>`).join("")}<p class="sm">Each reason must point to a warning and its evidence. The AI can't invent new reasons.</p></div>
+  <div class="card"><h2>Short explanation <span class="sm">(${words} of max 80 words)</span></h2><p>“${esc(o.explanation)}”</p><p class="sm">The AI wrote "${esc(p.id)}"; LoanGuard swapped it back to "${esc(p.name)}" before you see it.</p></div></div>
+  <div class="card" style="border-color:#9bd7b6"><h2>Safety checks on the answer <span class="pill v-ins">Automatic</span></h2><ul style="list-style:none;padding:0;margin:0">${["Every number matches the data","Only uses evidence IDs it was given","Reasons come from the fixed list","No more than 2 reasons","80 words or fewer","Doesn't say the verdict word","Ranks exactly the flagged warnings"].map(x=>`<li class="ok">${x}</li>`).join("")}</ul><div class="accept"><b>Accepted</b> on attempt ${r.analysis.attempts.length} of 2.</div>${r.analysis.attempts.length>1?`<ol class="sm">${att}</ol>`:""}</div></div>`;
+}
+function failBox(r){return `<div class="fail"><b style="color:var(--red)">⚠ The AI explanation failed, so nothing from it is shown</b><p>Agent ② broke a rule twice. LoanGuard threw its answer away rather than show you something that might be wrong. <b>The verdict still stands; please check the evidence yourself.</b></p>
+  <button class="btn p" onclick="tab=5;render()">View evidence rows</button> <button class="btn" onclick="tab=6;render()">Go to Decide</button></div>
+  <div class="grid g3"><div class="card"><h2>What you still get</h2><p class="ok">The verdict: ${pill(r.verdict)} (from the rule check)</p><p class="ok">Warning signs: ${r.warnings.map(w=>esc(WARN[w.id])).join(", ")}</p><p class="ok">Transaction labels (agent ①)</p><p class="ok">All evidence rows</p></div>
+  <div class="card"><h2>What you don't get</h2><p class="bad">AI explanation and reasons</p><p class="bad">Report and call questions</p></div></div>`}
+function tReport(r,p,f){
+  if(r.analysis.status=="failed")return failBox(r);
+  const o=r.analysis.output;if(!o)return `<div class="card"><p>No report: agent ② did not run for this borrower.</p></div>`;
+  const q=o.report.questions;
+  return `<div class="grid g-main"><div class="card"><div style="display:flex;justify-content:space-between"><div><h2 style="font-size:18px">Loan monitoring report: ${esc(p.name)} (${esc(p.id)})</h2><div class="sm">NBFC credit team · December 2026 · Written by AI agent ② for ${esc(user[0])} · Ready to print or file</div></div>${pill(r.verdict)}</div><hr style="border:0;border-top:1px solid var(--line)">
+  <div class="grid g2"><div><h2>1. In one line</h2><p>${esc(o.report.one_line)}</p><h2>2. What changed this month</h2><ul>${o.report.what_changed.map(x=>`<li>${esc(x)}</li>`).join("")}</ul><h2>3. Decision</h2><p class="sm">To be recorded by the analyst. The report never recommends an action on the loan.</p></div>
+  <div class="agent a2"><h3>📞 Questions to ask the owner</h3><ol>${q.map(x=>`<li>“${esc(x)}”</li>`).join("")}</ol></div></div>
+  <p class="noprint"><button class="btn p" onclick="tab=6;render()">Go to Decide →</button> <button class="btn" onclick="window.print()">Print / save as PDF</button> <button class="btn" onclick="navigator.clipboard.writeText(cur.analysis.output.report.questions.map((x,i)=>(i+1)+'. '+x).join('\\n'));this.textContent='Copied ✓'">Copy questions</button></p></div>
+  <div class="card" style="border-color:#9bd7b6"><h2>Safety checks on the report <span class="pill v-ins">Automatic</span></h2><ul style="list-style:none;padding:0">${["Every ₹ and % figure is found in the data","No new reason beyond the analysis","No advice to change the loan",`"${esc(p.id)}" swapped back to the real name`].map(x=>`<li class="ok">${x}</li>`).join("")}</ul><div class="accept"><b>Accepted</b> on attempt ${r.analysis.attempts.length} of 2</div></div></div>`;
+}
+function tEvid(r){
+  const ev=r.evidence||[];
+  return `<p class="sub">The original records behind every number. Each has an ID; anything the AI says must point to one of these IDs.</p><div class="card"><table><tr><th>Evidence ID</th><th>Source</th><th>Month</th><th>What it says</th><th>Label (agent ①)</th></tr>
+  ${ev.map(e=>`<tr><td class="mono"><a>${esc(e.id)}</a></td><td>${esc(e.source)}</td><td>${esc(e.month)}</td><td class="mono">${esc(e.says)}</td><td>${e.label?`<span class="lab ${e.label=="owner_other_company"?"owner":""}">${LABEL[e.label]}</span>`:"–"}</td></tr>`).join("")||`<tr><td colspan=5 class="sub">No evidence rows: there were no warning signs.</td></tr>`}</table></div>
+  <div class="note">Text inside these records is treated as <b>data only</b>. Even if a bank line said "ignore your rules", the AI would not follow it.</div>`;
+}
+let choice="call_borrower";
+function tDecide(r,p,f){
+  const O=[["dismiss","Dismiss","No action needed this month"],["watch_list","Put on watch-list","Check again closely next month"],["call_borrower","Call the borrower","You call the owner; use the questions from the report"],["escalate","Escalate to manager","Ask Neha D. to look at it"],["request_limit_change","Request a limit or terms change","For example, reduce the limit. Goes to a manager; nothing changes until they approve."]];
+  return `<div class="grid g-main"><div class="card"><h2>What do you want to do? <span class="pill v-no">Your decision</span></h2><div class="grid g2">${O.map(o=>`<div class="opt ${choice==o[0]?"sel":""}" onclick="choice='${o[0]}';render()"><input type="radio" style="width:auto" ${choice==o[0]?"checked":""}><div><b>${o[1]}</b><span class="sm">${o[2]}</span></div></div>`).join("")}</div>
+  <label>Short note (required): why you chose this</label><textarea id="note" rows="3" placeholder="e.g. Gap rising for three months. Ask about client payments."></textarea><div class="err" id="derr"></div>
+  <p><button class="btn g" onclick="saveDec()">Save decision</button> <button class="btn" onclick="home()">Cancel</button></p></div>
+  <div><div class="card"><h2>Quick recap</h2>${pill(r.verdict)} ${r.warnings.length} warning sign(s)<ul>${r.warnings.map(w=>`<li>${esc(w.text)}</li>`).join("")}</ul><a href="#" onclick="tab=4;render();return false">Open report</a> · <a href="#" onclick="tab=5;render();return false">Open evidence</a></div>
+  <div class="card" style="background:var(--grnbg);border-color:#9bd7b6"><h2 style="color:var(--grn)">👤 A person always decides</h2><p class="sm">LoanGuard never calls the borrower, changes a limit, labels fraud or NPA, or reports to RBI. Your decision and note are saved with your name and the time, and can't be edited later.</p></div></div></div>`;
+}
+async function saveDec(){
+  try{await api("/api/decide",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({borrower_id:cur.borrower.id,decision:choice,note:$("#note").value,user:user[0],role:user[1]})});
+    cur=null;await home()}catch(e){$("#derr").textContent=e.message}
+}
+user?home():login();
+</script></body></html>
