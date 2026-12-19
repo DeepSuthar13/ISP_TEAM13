@@ -1,0 +1,10 @@
+services:
+  - type: web
+    name: loanguard
+    runtime: docker
+    plan: free
+    rootDir: loanguard
+    healthCheckPath: /
+    envVars:
+      - key: ANTHROPIC_API_KEY
+        sync: false   # paste in Render dashboard; leave empty for the offline demo

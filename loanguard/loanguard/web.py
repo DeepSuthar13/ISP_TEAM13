@@ -74,7 +74,12 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         if self.path != "/api/decide":
             return self._send({"error": "not found"}, 404)
-        b = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))) or b"{}")
+        n = int(self.headers.get("Content-Length", 0))
+        if n > 10_000:
+            return self._send({"error": "request too large"}, 413)
+        b = json.loads(self.rfile.read(n) or b"{}")
+        if len(str(b.get("note", ""))) > 500:
+            return self._send({"error": "note is too long (max 500 characters)"}, 400)
         try:
             e = decisions.record(State.log, borrower_id=b["borrower_id"], month=mock_api.CHECK_MONTH,
                                  decision=b["decision"], note=b.get("note", ""), user=b.get("user", "Priya S."),
@@ -87,7 +92,7 @@ class Handler(BaseHTTPRequestHandler):
         pass
 
 
-def serve(port, offline, demo_failure, log_path):
+def serve(port, offline, demo_failure, log_path, host="127.0.0.1"):
     from .datasource import ApiDataSource
     _, url = mock_api.serve(0, background=True)
     State.source, State.log = ApiDataSource(url), log_path
@@ -99,6 +104,6 @@ def serve(port, offline, demo_failure, log_path):
     else:
         from .llm import AnthropicLLM
         State.llm = AnthropicLLM()
-    srv = ThreadingHTTPServer(("127.0.0.1", port), Handler)
-    print(f"LoanGuard running at http://127.0.0.1:{port}  ({'offline stand-in, not AI' if offline else 'Claude API'})")
+    srv = ThreadingHTTPServer((host, port), Handler)
+    print(f"LoanGuard running at http://{host}:{port}  ({'offline stand-in, not AI' if offline else 'Claude API'})")
     srv.serve_forever()

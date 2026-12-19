@@ -55,7 +55,8 @@ def main(argv=None):
     r.add_argument("--borrower")
     r.add_argument("--json", action="store_true")
     w = sub.add_parser("web", help="run the LoanGuard website on http://127.0.0.1:8000")
-    w.add_argument("--port", type=int, default=8000)
+    w.add_argument("--port", type=int, default=int(os.environ.get("PORT", 8000)))
+    w.add_argument("--host", default=os.environ.get("HOST", "127.0.0.1"), help="0.0.0.0 to accept outside connections")
     w.add_argument("--offline", action="store_true", help="rule-based stand-in instead of Claude (dev only)")
     w.add_argument("--no-demo-failure", action="store_true", help="offline only: don't simulate the Kiran AI failure")
     d = sub.add_parser("decide", help="record an analyst decision")
@@ -71,7 +72,7 @@ def main(argv=None):
         offline = a.offline or not os.environ.get("ANTHROPIC_API_KEY")
         if offline and not a.offline:
             print("No ANTHROPIC_API_KEY set: using the offline stand-in (not AI).")
-        web.serve(a.port, offline, not a.no_demo_failure, "decisions.jsonl"); return 0
+        web.serve(a.port, offline, not a.no_demo_failure, "decisions.jsonl", a.host); return 0
     if a.cmd == "decide":
         print(json.dumps(decisions.record(a.log, borrower_id=a.borrower, month=a.month, decision=a.decision,
                                           note=a.note, user=a.user), indent=2)); return 0

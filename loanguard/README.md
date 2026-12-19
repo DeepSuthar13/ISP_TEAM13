@@ -38,3 +38,14 @@ python -m loanguard run --api-url https://your-provider   # real data API (adapt
 python -m loanguard decide B-003 call_borrower --user "Priya S." --note "Ask about Shah Trading"
 python -m pytest
 ```
+
+## Put it on the web (public URL)
+The site is a plain Python server, so any container host works. Easiest: **Render** (free plan).
+1. Push this repo to GitHub (already done) and sign in at render.com with GitHub.
+2. New + > Blueprint > pick `DeepSuthar13/ISP_TEAM13` (it reads `render.yaml`) > Apply.
+3. When it finishes you get `https://loanguard-xxxx.onrender.com`. Anyone can open it.
+4. Optional: set `ANTHROPIC_API_KEY` in the service's Environment tab to run the real Claude agents.
+   Without it the site runs the offline stand-in (not AI). Each borrower is analysed once and cached,
+   so API cost is bounded to about 5 borrowers x 4 calls per restart.
+Docker anywhere else: `docker build -t loanguard loanguard && docker run -p 8000:8000 loanguard`.
+Demo only: sign-in is a mock and decisions are stored in a file that resets on redeploy.
