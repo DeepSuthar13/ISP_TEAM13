@@ -7,8 +7,17 @@
 const TIMEOUT_MS = Number(process.env.LLM_TIMEOUT_MS || 180000)
 
 // Busy/limit errors (429, 500, 502, 503, 504) are temporary: wait and try again.
-const RETRY_WAITS_MS = (process.env.LLM_RETRY_WAITS_MS || '3000,8000,20000,40000').split(',').map(Number)
+const RETRY_WAITS_MS = (process.env.LLM_RETRY_WAITS_MS || '5000,10000,20000,30000,45000,60000,60000,60000').split(',').map(Number)
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
+
+// How long the service itself asks us to wait (Retry-After header, or "try again in 7.5s" in the message).
+function retryHint(res, text) {
+  const h = Number(res.headers.get('retry-after'))
+  if (h > 0) return Math.ceil(h * 1000) + 500
+  const m = text.match(/try again in (?:(\d+)m)?\s*([\d.]+)s/i)
+  if (m) return Math.ceil(((Number(m[1] || 0) * 60) + Number(m[2])) * 1000) + 500
+  return 0
+}
 
 async function postOnce(url, headers, body) {
   const ctl = new AbortController()
@@ -16,7 +25,7 @@ async function postOnce(url, headers, body) {
   try {
     const res = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify(body), signal: ctl.signal })
     const text = await res.text()
-    if (!res.ok) { const e = new Error(`LLM HTTP ${res.status}: ${text.slice(0, 300)}`); e.status = res.status; throw e }
+    if (!res.ok) { const e = new Error(`LLM HTTP ${res.status}: ${text.slice(0, 300)}`); e.status = res.status; e.retryAfterMs = retryHint(res, text); throw e }
     return JSON.parse(text)
   } finally {
     clearTimeout(t)
@@ -29,8 +38,9 @@ async function post(url, headers, body) {
     catch (e) {
       const temporary = [429, 500, 502, 503, 504].includes(e.status)
       if (!temporary || i >= RETRY_WAITS_MS.length) throw e
-      console.log(`  AI service busy (HTTP ${e.status}), waiting ${RETRY_WAITS_MS[i] / 1000}s and trying again...`)
-      await sleep(RETRY_WAITS_MS[i])
+      const wait = Math.min(Math.max(RETRY_WAITS_MS[i], e.retryAfterMs || 0), 120000)
+      console.log(`  AI service busy (HTTP ${e.status}), waiting ${Math.round(wait / 1000)}s and trying again...`)
+      await sleep(wait)
     }
   }
 }

@@ -38,7 +38,7 @@ export async function readTransactions(provider, borrower, trace, onProgress = (
 
   // small pool: 4 months at a time
   const queue = [...batches]
-  await Promise.all(Array.from({ length: Math.min(Number(process.env.READER_PARALLEL) || 2, queue.length) }, async () => { while (queue.length && !failed) await runBatch(queue.shift()) }))
+  await Promise.all(Array.from({ length: Math.min(Number(process.env.READER_PARALLEL) || (provider.name === 'anthropic' ? 4 : 1), queue.length) }, async () => { while (queue.length && !failed) await runBatch(queue.shift()) }))
   if (failed) return { ok: false, errors: failed.errors, month: failed.month, labels, attempts: 2 }
   return { ok: true, labels, attempts: maxAttempt, lines: all.map((l) => ({ ...l, label: labels.get(l.id) })) }
 }
