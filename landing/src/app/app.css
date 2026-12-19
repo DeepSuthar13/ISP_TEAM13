@@ -183,3 +183,5 @@ label { display: block; font-size: 13.5px; font-weight: 600; margin-top: 16px; }
   .report h4 { color: #8a4b0f; } .muted, .small { color: #555 !important; } .chip { border: 1px solid #999; }
 }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
+.gchecks { list-style: none; display: grid; gap: 8px; margin-bottom: 12px; } .gchecks li { display: flex; gap: 10px; align-items: flex-start; font-size: 13.5px; line-height: 1.4; color: var(--muted); } .gchecks li i { flex: none; font-style: normal; width: 18px; color: #5ad282; } .gchecks li small { display: block; font-size: 12px; opacity: .8; } .gchecks li.on { color: var(--text); } .gchecks li.on i { color: #ffb23a; } .gchecks li.on.concern i { color: #ff7a66; }

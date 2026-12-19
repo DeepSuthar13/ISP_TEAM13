@@ -19,7 +19,7 @@ export function SignIn({ onSignIn }) {
         <p>Each month, borrower data arrives through the <b>Account Aggregator</b>, with the borrower’s consent. Two AI agents read it and tell you which borrowers look worrying, and why.</p>
         <ul>
           <li><i>1</i><span><b>Transaction Reader</b> labels every bank line: customer, cash, EMI, tax, owner’s own money.</span></li>
-          <li><i>2</i><span><b>Analysis agent</b> judges the whole picture with no fixed thresholds, and shows its evidence.</span></li>
+          <li><i>2</i><span><b>Analysis agent</b> judges the whole picture, using simple guideline checks as hints, and shows its evidence.</span></li>
           <li><i>👤</i><span><b>You make every decision.</b> LoanGuard never acts on a loan.</span></li>
         </ul>
       </motion.section>

@@ -1,6 +1,7 @@
 import { DATA, getBorrower, listBorrowerIds, PERIOD } from './data.js'
 import { computeFacts, buildEvidence, LABELS } from './features.js'
 import { readTransactions } from './reader.js'
+import { guidelineChecks, guidelinesOn } from './guidelines.js'
 import { buildCaseFile, analyse, citableIds } from './analyst.js'
 
 const summary = (p) => p && ({ name: p.name, model: p.model, effort: p.effort ?? null })
@@ -59,7 +60,7 @@ export async function runAnalysis(id, providers, { data = DATA, onProgress = () 
   const creditsTotal = read.lines.filter((l) => l.dir === 'credit').reduce((a, l) => a + l.amount, 0)
   const labelledCredits = read.lines.filter((l) => l.dir === 'credit' && read.labels.has(l.id)).reduce((a, l) => a + l.amount, 0)
   Object.assign(result, {
-    facts, evidence,
+    facts, evidence, ...(guidelinesOn() ? { guidelines: guidelineChecks(facts) } : {}),
     reader: { lines: read.lines.map(({ id, date, month, dir, amount, narration, label }) => ({ id, date, month, dir, amount, narration, label })), labels: LABELS,
       safety: { attempts: read.attempts, lines: lineCount, every_line_once: read.lines.every((l) => read.labels.has(l.id)), credits_total: creditsTotal, credits_labelled: labelledCredits } },
   })

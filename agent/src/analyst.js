@@ -1,8 +1,9 @@
 import { parseJson } from './llm.js'
-import { ANALYST_SYSTEM } from './prompts.js'
+import { ANALYST_SYSTEM, GUIDELINES_NOTE } from './prompts.js'
+import { guidelineChecks, guidelinesOn } from './guidelines.js'
 import { allowedNumbers, validateAnalysis } from './validate.js'
 
-// Agent 2 (Analysis): what it receives. No names, no narrations, no thresholds, no rule verdict.
+// Agent 2 (Analysis): what it receives. No names, no narrations. Guideline checks are hints, never a verdict.
 export function buildCaseFile(borrower, facts, evidence) {
   return {
     borrower_ref: borrower.id,
@@ -14,6 +15,7 @@ export function buildCaseFile(borrower, facts, evidence) {
     windows: facts.windows,
     trends: facts.trends,
     cibil_accounts: facts.cibil_accounts,
+    ...(guidelinesOn() ? { guideline_checks: guidelineChecks(facts) } : {}),
     extra_evidence: evidence.filter((e) => e.kind === 'bank_line').map(({ id, kind, month, text }) => ({ id, kind, month, text })),
   }
 }
@@ -32,7 +34,7 @@ export async function analyse(provider, caseFile, ids, trace) {
     const user = base + (feedback ? `\n\nYour previous answer broke these rules: ${feedback}\nFix them and answer again.` : '')
     let parsed = null, res
     try {
-      parsed = parseJson(await provider.chat({ task: 'analyst', system: ANALYST_SYSTEM, user, maxTokens: 12000, temperature: 0.2 }))
+      parsed = parseJson(await provider.chat({ task: 'analyst', system: guidelinesOn() ? ANALYST_SYSTEM + '\n\n' + GUIDELINES_NOTE : ANALYST_SYSTEM, user, maxTokens: 12000, temperature: 0.2 }))
       res = validateAnalysis(parsed, { evidenceIds: ids, allowed })
     } catch (e) {
       res = { errors: [e.message], warnings: [] }

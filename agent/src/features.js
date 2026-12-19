@@ -1,5 +1,5 @@
 // Facts the analyst sees. Everything here is plain arithmetic done by code, so the AI never has to calculate.
-// There are NO thresholds and NO warning flags in this file: judging is the analyst agent's job.
+// This file only counts. Guideline limits live in guidelines.js; the verdict is the analyst agent's job.
 import { LAKH, MONTHS, periodToMonth, monthLabel } from './data.js'
 
 export const INFLOW_LABELS = ['customer_payment', 'pos_upi_settlement', 'cash_deposit', 'owner_or_related_inflow', 'loan_or_other_inflow']

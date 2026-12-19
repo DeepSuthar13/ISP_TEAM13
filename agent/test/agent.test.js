@@ -26,12 +26,12 @@ test('facts reproduce what the mock data was built to show', () => {
   assert.equal(f('B001').months.length, 12)
 })
 
-test('no thresholds and no Answer_Key anywhere in the agent code', () => {
+test('no Answer_Key in the agent code, and limits live only in guidelines.js', () => {
   const dir = new URL('../src/', import.meta.url).pathname
   for (const file of readdirSync(dir)) {
     const code = readFileSync(join(dir, file), 'utf8')
     assert.ok(!/answer_key|Answer_Key/.test(code), `${file} must not touch the answer key`)
-    assert.ok(!/threshold/i.test(code.replace(/NO RULES OR THRESHOLDS|NO thresholds|no thresholds|no rule verdict|THERE ARE NO RULES OR THRESHOLDS|nobody has told|no names, no narrations, no thresholds/gi, '')), `${file} must not define thresholds`)
+    if (file !== 'guidelines.js') assert.ok(!/LIMITS\b/.test(code), `${file} must not define limits`)
   }
 })
 
@@ -122,7 +122,8 @@ test('Claude path: Haiku reads, Sonnet at medium effort judges, bad answers are 
   const b = getBorrower('B002')
   const secrets = [b.name, b.gstin, 'NACH DR', 'NEFT/', 'UPI/POS', 'IMPS/', 'RTGS/', ...b.invoices.map((i) => i.buyer_name).slice(0, 5)]
   for (const s of secrets) assert.ok(!analystText.includes(s), `analyst prompt leaked "${s}"`)
-  assert.ok(!/answer key|rule check|threshold/i.test(analystCalls[0].user))
+  assert.ok(!/answer key/i.test(analystCalls[0].user))
+  assert.ok(!/guideline_checks/.test(analystCalls[0].user), 'guideline checks are off by default')
   // numbers and labels computed by code
   assert.equal(r.facts.windows.full_12_months.emi_returned_count, 2)
   assert.equal(r.reader.safety.every_line_once, true)
@@ -244,4 +245,21 @@ test('server: status, borrowers, streamed analysis, cache, decisions', async () 
   assert.equal(saved.by, 'Priya S.')
   assert.equal((await get('/api/decisions')).length, 1)
   stop(server)
+})
+
+test('guideline checks trip on the planted problems and stay quiet for the healthy borrower', async () => {
+  const { guidelineChecks } = await import('../src/guidelines.js')
+  const tripped = (id) => guidelineChecks(computeFacts(getBorrower(id), null)).filter((c) => c.tripped).map((c) => c.check)
+  assert.equal(tripped('B001').length, 0)
+  assert.ok(tripped('B003').some((x) => /Bank credits below/.test(x)))
+  assert.ok(tripped('B002').some((x) => /not filed/.test(x)))
+  assert.ok(tripped('B005').some((x) => /filed late/.test(x)))
+})
+
+test('GUIDELINES=on adds the checks to the analyst prompt', async () => {
+  const { buildCaseFile } = await import('../src/analyst.js')
+  const b = getBorrower('B003'), f = computeFacts(b, null)
+  assert.ok(!('guideline_checks' in buildCaseFile(b, f, [])))
+  process.env.GUIDELINES = 'on'
+  try { assert.ok(buildCaseFile(b, f, []).guideline_checks.some((c) => c.tripped)) } finally { delete process.env.GUIDELINES }
 })

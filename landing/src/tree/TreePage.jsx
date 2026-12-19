@@ -25,7 +25,7 @@ const SIGNALS = ['Sales vs bank gap', 'GSTR-3B below GSTR-1', 'Late GST filing',
 const STEPS = [
   { n: '01', t: 'Collect', d: 'Each month, with the borrower’s consent, GST returns and bank statements arrive through the Account Aggregator. The EMI record comes from your own loan system.' },
   { n: '02', t: 'Categorise', d: 'The Transaction Reader (Claude Haiku) reads every bank line and says what kind of payment it is: customer, card or UPI settlement, cash, EMI, tax, supplier, or the owner’s own money.' },
-  { n: '03', t: 'Analyse', d: 'The Analysis agent (Claude Sonnet) studies the whole picture with no fixed thresholds and says whether the borrower looks safe, suspicious or concerning, with every reason tied to evidence.' },
+  { n: '03', t: 'Analyse', d: 'The Analysis agent (Claude Sonnet) studies the whole picture, with simple guideline checks as hints, and says whether the borrower looks safe, suspicious or concerning, with every reason tied to evidence.' },
   { n: '04', t: 'Decide', d: 'The AI never tells anyone what to do. The analyst dismisses, watch-lists, calls the borrower or escalates, and every choice is saved with a name, a note and a time.' },
 ]
 
@@ -138,7 +138,7 @@ export default function TreePage() {
           <motion.div className="section__head" {...inView()}>
             <p className="eyebrow">Verdicts</p>
             <h2 className="h2">The AI judges. A person decides.</h2>
-            <p className="sub">The Analysis agent has no fixed thresholds: it weighs the whole picture itself. It only says how worrying a borrower looks, and never recommends calling, restricting or reporting anyone.</p>
+            <p className="sub">The Analysis agent sees a few simple guideline checks as hints, but weighs the whole picture itself. It only says how worrying a borrower looks, and never recommends calling, restricting or reporting anyone.</p>
           </motion.div>
           <div className="verdicts">
             {VERDICTS.map((v, i) => (
@@ -171,7 +171,7 @@ export default function TreePage() {
               <div><span>Verdict</span><b><span className="chip v-na">the AI decides</span></b></div>
             </div>
             <blockquote>
-              Nothing here is labelled a warning. The Analysis agent gets these numbers with no thresholds, weighs them against the
+              Nothing here is labelled a warning. The Analysis agent gets these numbers and the guideline checks, weighs them against the
               borrower’s history, and gives its own verdict with evidence. Open the console and run it to see.
               <cite>Verdicts come from the AI agent when you run the analysis. This page never shows a made-up one.</cite>
             </blockquote>

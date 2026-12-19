@@ -227,16 +227,22 @@ function StepAnalysis({ id, result, run, failed, viewEvidence }) {
       <Card className="verdictcard" accent={VERDICTS[a.verdict]?.cls}>
         <div className="verdictcard__l"><span className="small muted">The AI agent’s verdict</span><VerdictChip v={a.verdict} big /></div>
         <div className="verdictcard__m"><h2>{a.headline}</h2></div>
-        <div className="verdictcard__r"><Meter value={a.confidence} /><small className="muted">How sure the AI is. It judged without fixed thresholds.</small></div>
+        <div className="verdictcard__r"><Meter value={a.confidence} /><small className="muted">How sure the AI is. It weighed the guideline checks but made its own call.</small></div>
       </Card>
       <div className="grid3 grid3--analysis">
         <div className="col">
           <AgentCard n={2} title="Analysis" model={`${result.providers.analyst.model}${result.providers.analyst.effort ? ' · ' + result.providers.analyst.effort + ' effort' : ''}`} rows={[
             ['Its job', 'Judges how worrying the borrower looks and explains why.'],
-            ['It gets', 'Monthly numbers calculated by code, plus agent 1’s labels. Names and bank narrations are hidden.'],
+            ['It gets', 'Monthly numbers calculated by code, agent 1’s labels, and the guideline checks. Names and bank narrations are hidden.'],
             ['It gives', 'One verdict, ranked signals, possible reasons, reassuring points.'],
-            ['It never', 'Calculates numbers, uses fixed thresholds, or advises what to do about the loan.'],
+            ['It never', 'Calculates numbers, treats a guideline check as the verdict, or advises what to do about the loan.'],
           ]} />
+          {result.guidelines && (
+            <Card title="Guideline checks" tag="hints, not the verdict">
+              <ul className="gchecks">{result.guidelines.map((g) => (
+                <li key={g.check} className={g.tripped ? 'on ' + g.level : ''}><i>{g.tripped ? '⚑' : '✓'}</i><span>{g.check}<small>{g.value} · limit {g.limit}</small></span></li>))}</ul>
+              <p className="small muted">Set by the credit team. The AI sees these, weighs them with everything else, and gives its own verdict.</p>
+            </Card>)}
           <Card title="What the AI actually received" tag="names hidden" className="received">
             <dl className="kv kv--tight">
               <div><dt>Borrower</dt><dd>{result.borrower.id}</dd></div>
