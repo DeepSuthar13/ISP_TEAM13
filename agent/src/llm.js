@@ -1,0 +1,171 @@
+// Pluggable language-model brain, with a separate model per role:
+//   reader   = Transaction Reader (labels bank lines)  -> Claude Haiku, low effort by default
+//   analyst  = Analysis agent (forms the verdict)       -> Claude Sonnet, medium effort by default
+// Other providers (ollama, gemini, groq, openrouter, openai) are supported for free/offline use.
+// `mock` exists only for offline tests and demos and says so in its output.
+
+const TIMEOUT_MS = Number(process.env.LLM_TIMEOUT_MS || 180000)
+
+async function post(url, headers, body) {
+  const ctl = new AbortController()
+  const t = setTimeout(() => ctl.abort(), TIMEOUT_MS)
+  try {
+    const res = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify(body), signal: ctl.signal })
+    const text = await res.text()
+    if (!res.ok) throw new Error(`LLM HTTP ${res.status}: ${text.slice(0, 300)}`)
+    return JSON.parse(text)
+  } finally {
+    clearTimeout(t)
+  }
+}
+
+export function parseJson(text) {
+  if (typeof text !== 'string') throw new Error('Model returned no text')
+  let s = text.trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '')
+  const a = s.indexOf('{'), b = s.lastIndexOf('}')
+  if (a === -1 || b === -1) throw new Error('Model did not return JSON')
+  return JSON.parse(s.slice(a, b + 1))
+}
+
+const DEFAULTS = {
+  ollama: { base: 'http://localhost:11434/v1', model: 'llama3.1:8b', key: false },
+  groq: { base: 'https://api.groq.com/openai/v1', model: 'llama-3.3-70b-versatile', key: 'GROQ_API_KEY' },
+  openrouter: { base: 'https://openrouter.ai/api/v1', model: 'meta-llama/llama-3.3-70b-instruct:free', key: 'OPENROUTER_API_KEY' },
+  openai: { base: 'https://api.openai.com/v1', model: 'gpt-4o-mini', key: 'OPENAI_API_KEY' },
+}
+const ANTHROPIC_DEFAULTS = { reader: { model: 'claude-haiku-5-5', effort: 'low' }, analyst: { model: 'claude-sonnet-5-5', effort: 'medium' } }
+const EFFORTS = ['low', 'medium', 'high', 'xhigh', 'max']
+
+const stats = () => ({ calls: 0, input_tokens: 0, output_tokens: 0 })
+
+// role: 'reader' | 'analyst' | undefined. Per-role env vars (READER_MODEL, ANALYST_EFFORT, ...) beat the shared ones (LLM_MODEL, LLM_EFFORT).
+export function getProvider(env = process.env, role) {
+  const name = (env.LLM_PROVIDER || (env.ANTHROPIC_API_KEY ? 'anthropic' : '')).toLowerCase()
+  const R = role ? role.toUpperCase() : null
+  const pick = (suffix) => (R && env[`${R}_${suffix}`]) || env[`LLM_${suffix}`]
+  const model = pick('MODEL')
+  if (!name) return null
+
+  if (name === 'mock') return { name: 'mock', model: 'mock-heuristic', role, stats: stats(), chat: mockChat }
+
+  if (name === 'gemini') {
+    const key = env.GEMINI_API_KEY
+    if (!key) throw new Error('GEMINI_API_KEY is not set')
+    const m = model || 'gemini-2.0-flash'
+    const base = env.LLM_BASE_URL || 'https://generativelanguage.googleapis.com/v1beta'
+    const st = stats()
+    return {
+      name, model: m, role, stats: st,
+      async chat({ system, user, temperature = 0.2 }) {
+        const j = await post(`${base}/models/${m}:generateContent`, { 'x-goog-api-key': key }, {
+          systemInstruction: { parts: [{ text: system }] },
+          contents: [{ role: 'user', parts: [{ text: user }] }],
+          generationConfig: { temperature, responseMimeType: 'application/json' },
+        })
+        st.calls++; st.input_tokens += j.usageMetadata?.promptTokenCount || 0; st.output_tokens += j.usageMetadata?.candidatesTokenCount || 0
+        const parts = j.candidates?.[0]?.content?.parts
+        if (!parts) throw new Error('Gemini returned no content: ' + JSON.stringify(j).slice(0, 200))
+        return parts.map((p) => p.text || '').join('')
+      },
+    }
+  }
+
+  if (name === 'anthropic') {
+    const key = env.ANTHROPIC_API_KEY
+    if (!key) throw new Error('ANTHROPIC_API_KEY is not set')
+    const def = ANTHROPIC_DEFAULTS[role] || ANTHROPIC_DEFAULTS.analyst
+    const m = model || def.model
+    const base = env.LLM_BASE_URL || 'https://api.anthropic.com/v1'
+    // Reasoning effort: low | medium | high | xhigh | max. Set it to "none" to leave it out (needed for older Claude models).
+    const rawEffort = (pick('EFFORT') ?? def.effort).toString().toLowerCase()
+    const effort = ['none', 'off', ''].includes(rawEffort) ? null : rawEffort
+    if (effort && !EFFORTS.includes(effort)) throw new Error(`${R ? R + '_' : 'LLM_'}EFFORT "${rawEffort}" is not valid. Use low, medium, high, xhigh, max or none.`)
+    const st = stats()
+    return {
+      name, model: m, effort, role, stats: st,
+      // No temperature is sent: newer Claude models reject non-default values with a 400.
+      async chat({ system, user, maxTokens = 8000 }) {
+        const body = { model: m, max_tokens: maxTokens, system, messages: [{ role: 'user', content: user }] }
+        if (effort) body.output_config = { effort }
+        const j = await post(`${base}/messages`, { 'x-api-key': key, 'anthropic-version': '2023-06-01' }, body)
+        st.calls++; st.input_tokens += j.usage?.input_tokens || 0; st.output_tokens += j.usage?.output_tokens || 0
+        if (j.stop_reason === 'refusal') throw new Error('Claude declined this request (stop_reason: refusal)')
+        if (j.stop_reason === 'max_tokens') throw new Error('Claude ran out of output tokens before finishing the JSON')
+        return (j.content || []).filter((c) => c.type === 'text').map((c) => c.text || '').join('')
+      },
+    }
+  }
+
+  const d = DEFAULTS[name]
+  if (!d) throw new Error(`Unknown LLM_PROVIDER "${name}". Use anthropic, gemini, ollama, groq, openrouter, openai or mock.`)
+  const key = d.key ? env[d.key] : 'ollama'
+  if (d.key && !key) throw new Error(`${d.key} is not set`)
+  const m = model || d.model
+  const base = env.LLM_BASE_URL || d.base
+  const st = stats()
+  return {
+    name, model: m, role, stats: st,
+    async chat({ system, user, temperature = 0.2 }) {
+      const body = { model: m, temperature, messages: [{ role: 'system', content: system }, { role: 'user', content: user }], response_format: { type: 'json_object' } }
+      const headers = { authorization: `Bearer ${key}` }
+      let j
+      try { j = await post(`${base}/chat/completions`, headers, body) }
+      catch (e) {
+        if (!/HTTP 400/.test(e.message)) throw e
+        delete body.response_format // some models do not support JSON mode
+        j = await post(`${base}/chat/completions`, headers, body)
+      }
+      st.calls++; st.input_tokens += j.usage?.prompt_tokens || 0; st.output_tokens += j.usage?.completion_tokens || 0
+      return j.choices?.[0]?.message?.content
+    },
+  }
+}
+
+export function getProviders(env = process.env) {
+  const reader = getProvider(env, 'reader')
+  return reader ? { reader, analyst: getProvider(env, 'analyst') } : null
+}
+
+/* ---------- mock provider (tests and offline demo only; not an AI model) ---------- */
+async function mockChat({ task, user }) {
+  const input = JSON.parse(user.slice(user.indexOf('{'), user.lastIndexOf('}') + 1))
+  if (task === 'reader') {
+    const customers = (input.known_customers || []).map((c) => c.toUpperCase())
+    const labels = input.lines.map((l) => {
+      const n = l.narration.toUpperCase()
+      let label = 'other'
+      if (l.dir === 'credit') {
+        if (n.includes('POS SETTLEMENT')) label = 'pos_upi_settlement'
+        else if (n.startsWith('CASH DEP')) label = 'cash_deposit'
+        else if (customers.some((c) => n.includes(c))) label = 'customer_payment'
+        else label = 'loan_or_other_inflow'
+      } else if (n.includes('NACH RETURN')) label = 'emi_returned'
+      else if (n.includes('/EMI LOAN')) label = 'emi_paid'
+      else if (n.includes('GST PAYMENT')) label = 'tax_payment'
+      else if (n.includes('SALARY')) label = 'salary'
+      else if (n.includes('RENT')) label = 'rent'
+      else if (n.includes('ELECTRICITY')) label = 'utilities'
+      else if (/TRAVEL|FUEL STATION|OFFICE|COURIER/.test(n)) label = 'operating_expense'
+      else if (/^(NEFT|RTGS|CHQ PAID|IMPS)/.test(n)) label = 'supplier_payment'
+      return { id: l.id, label }
+    })
+    return JSON.stringify({ labels })
+  }
+  // analyst: a crude stand-in so the screens can be demonstrated without a model
+  const w = input.windows, t = input.trends
+  const ids = (k) => input.months.slice(-3).map((m) => m.ids[k]).filter(Boolean)
+  const signals = []
+  let score = 0
+  if (w.full_12_months.emi_returned_count > 0) { score += 3; signals.push({ signal: 'Instalments returned unpaid', detail: `${w.full_12_months.emi_returned_count} instalments came back unpaid in the 12 months.`, severity: 'high', evidence_ids: [...input.extra_evidence.filter((e) => e.kind === 'bank_line').map((e) => e.id).slice(0, 3), ...ids('cibil').slice(-1)] }) }
+  if (w.full_12_months.sales_like_credits_vs_gstr1_pct != null && w.full_12_months.sales_like_credits_vs_gstr1_pct < 80) { score += 3; signals.push({ signal: 'Bank credits far below GST sales', detail: `Customer credits were ${w.full_12_months.sales_like_credits_vs_gstr1_pct}% of GSTR-1 sales over 12 months.`, severity: 'high', evidence_ids: ids('gstr1').concat(ids('bank_month')).slice(0, 4) }) }
+  if (w.last_6_months.gstr3b_below_gstr1_pct > 3) { score += 2; signals.push({ signal: 'GSTR-3B below GSTR-1', detail: `GSTR-3B sales were ${w.last_6_months.gstr3b_below_gstr1_pct}% below GSTR-1 in the last 6 months.`, severity: 'medium', evidence_ids: ids('gstr3b').concat(ids('gstr1')).slice(0, 4) }) }
+  if (w.full_12_months.gstr3b_not_filed > 0 || w.full_12_months.gstr3b_late_filings > 0) { score += 1; signals.push({ signal: 'Filing discipline', detail: `${w.full_12_months.gstr3b_late_filings} late and ${w.full_12_months.gstr3b_not_filed} missing GSTR-3B returns.`, severity: 'low', evidence_ids: ids('gstr3b').slice(0, 2) }) }
+  if (t.balance_change_pct < -50) { score += 2; signals.push({ signal: 'Bank balance falling', detail: `Balance moved ${t.balance_change_pct}% from ₹${t.opening_balance_lakh} lakh to ₹${t.closing_balance_lakh} lakh.`, severity: 'high', evidence_ids: ids('bank_month').slice(-1) }) }
+  const verdict = score >= 4 ? 'concerning' : score >= 1 ? 'suspicious' : 'safe'
+  if (!signals.length) signals.push({ signal: 'No clear warning', detail: `Bank credits were ${w.full_12_months.bank_credits_vs_gstr1_pct}% of GSTR-1 sales over 12 months.`, severity: 'low', evidence_ids: ids('gstr1').slice(0, 2) })
+  return JSON.stringify({
+    verdict, confidence: 0.5, headline: 'Mock assessment (not a real AI model)',
+    explanation: 'This is a canned response from the offline mock, produced by simple arithmetic so the screens can be shown. A real model would judge the whole picture.',
+    key_signals: signals.slice(0, 5), possible_reasons: [], reassuring_factors: [], data_gaps: ['Mock provider: no real analysis was done'],
+  })
+}

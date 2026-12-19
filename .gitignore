@@ -1,0 +1,5 @@
+
+# agent: secrets and runtime state
+agent/.env
+agent/.cache/
+agent/.store/

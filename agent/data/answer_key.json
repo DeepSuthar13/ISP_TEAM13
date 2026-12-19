@@ -1,0 +1,134 @@
+[
+ {
+  "borrower_id": "B001",
+  "month": "2025-12 .. 2026-11",
+  "expected_signal": "No alert expected",
+  "detail": "Healthy borrower: control case"
+ },
+ {
+  "borrower_id": "B002",
+  "month": "2026-09",
+  "expected_signal": "GSTR-3B/GSTR-1 not filed",
+  "detail": "Return period not filed; bank credits continue"
+ },
+ {
+  "borrower_id": "B002",
+  "month": "2026-10",
+  "expected_signal": "GSTR-3B/GSTR-1 not filed",
+  "detail": "Return period not filed; bank credits continue"
+ },
+ {
+  "borrower_id": "B002",
+  "month": "2026-06",
+  "expected_signal": "GSTR-3B filed late",
+  "detail": "Filed after the 20th with late fee"
+ },
+ {
+  "borrower_id": "B002",
+  "month": "2026-07",
+  "expected_signal": "GSTR-3B filed late",
+  "detail": "Filed after the 20th with late fee"
+ },
+ {
+  "borrower_id": "B002",
+  "month": "2026-10",
+  "expected_signal": "EMI bounced",
+  "detail": "NACH return charge in bank statement; CIBIL DPD 25 (SMA-0)"
+ },
+ {
+  "borrower_id": "B002",
+  "month": "2026-11",
+  "expected_signal": "EMI bounced",
+  "detail": "NACH return charge in bank statement; CIBIL DPD 55 (SMA-1)"
+ },
+ {
+  "borrower_id": "B002",
+  "month": "2025-12 .. 2026-11",
+  "expected_signal": "Balance falling",
+  "detail": "Opening \u20b96,630,000 to closing \u20b9588,383"
+ },
+ {
+  "borrower_id": "B002",
+  "month": "2025-12 .. 2026-11",
+  "expected_signal": "GST sales falling",
+  "detail": "Sales fell ~19% from Dec-25 to Aug-26"
+ },
+ {
+  "borrower_id": "B003",
+  "month": "2025-12 .. 2026-11",
+  "expected_signal": "Bank credits far below GST sales",
+  "detail": "Annual bank credits are 59% of GST taxable sales; 8 of 12 months under 75%"
+ },
+ {
+  "borrower_id": "B004",
+  "month": "2026-09",
+  "expected_signal": "EMI bounced",
+  "detail": "NACH return charge in bank statement; CIBIL DPD 25 (SMA-0)"
+ },
+ {
+  "borrower_id": "B004",
+  "month": "2026-10",
+  "expected_signal": "EMI bounced",
+  "detail": "NACH return charge in bank statement; CIBIL DPD 55 (SMA-1)"
+ },
+ {
+  "borrower_id": "B004",
+  "month": "2026-11",
+  "expected_signal": "EMI bounced",
+  "detail": "NACH return charge in bank statement; CIBIL DPD 85 (SMA-2)"
+ },
+ {
+  "borrower_id": "B004",
+  "month": "2026-08",
+  "expected_signal": "GSTR-3B outward value lower than GSTR-1",
+  "detail": "3B understates by ~12% versus GSTR-1"
+ },
+ {
+  "borrower_id": "B004",
+  "month": "2026-09",
+  "expected_signal": "GSTR-3B outward value lower than GSTR-1",
+  "detail": "3B understates by ~12% versus GSTR-1"
+ },
+ {
+  "borrower_id": "B004",
+  "month": "2026-10",
+  "expected_signal": "GSTR-3B outward value lower than GSTR-1",
+  "detail": "3B understates by ~12% versus GSTR-1"
+ },
+ {
+  "borrower_id": "B004",
+  "month": "2026-11",
+  "expected_signal": "GSTR-3B outward value lower than GSTR-1",
+  "detail": "3B understates by ~12% versus GSTR-1"
+ },
+ {
+  "borrower_id": "B004",
+  "month": "2025-12 .. 2026-11",
+  "expected_signal": "Balance falling",
+  "detail": "Opening \u20b99,750,000 to closing \u20b9282,826"
+ },
+ {
+  "borrower_id": "B004",
+  "month": "2026-06 .. 2026-11",
+  "expected_signal": "Credit enquiry surge",
+  "detail": "9 enquiries in last 6 months; CIBIL fell 712\u2192631"
+ },
+ {
+  "borrower_id": "B005",
+  "month": "2026-04",
+  "expected_signal": "GSTR-3B filed late",
+  "detail": "Filed after the 20th with late fee"
+ },
+ {
+  "borrower_id": "B005",
+  "month": "2026-09",
+  "expected_signal": "GSTR-3B filed late",
+  "detail": "Filed after the 20th with late fee"
+ },
+ {
+  "borrower_id": "B005",
+  "month": "2025-12 .. 2026-11",
+  "expected_signal": "Low-severity only",
+  "detail": "Two late GSTR-3B filings; no alert beyond a watch note"
+ }
+]
