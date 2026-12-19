@@ -6,6 +6,6 @@ export default defineConfig({
   plugins: [react()],
   build: {
     chunkSizeWarningLimit: 1200,
-    rollupOptions: { input: { main: 'index.html', tree: 'tree.html' } },
+    rollupOptions: { input: { main: 'index.html', sphere: 'sphere.html' } },
   },
 })
