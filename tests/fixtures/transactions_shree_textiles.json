@@ -1,0 +1,127 @@
+{
+  "borrower_id": "B-003",
+  "related_parties": [
+    "Shah Trading Pvt Ltd"
+  ],
+  "bank_lines": [
+    {
+      "id": "bank-2026-10-01",
+      "date": "2026-10-03",
+      "desc": "NEFT/MEHTA FABRICS/INV 201",
+      "amount": 450000,
+      "type": "credit"
+    },
+    {
+      "id": "bank-2026-10-02",
+      "date": "2026-10-08",
+      "desc": "CASH DEP SURAT BR",
+      "amount": 70000,
+      "type": "credit"
+    },
+    {
+      "id": "bank-2026-10-03",
+      "date": "2026-10-12",
+      "desc": "UPI/RAJ GARMENTS/ORDER 71",
+      "amount": 300000,
+      "type": "credit"
+    },
+    {
+      "id": "bank-2026-10-04",
+      "date": "2026-10-05",
+      "desc": "ACH/NBFC LOAN/EMI",
+      "amount": 110000,
+      "type": "debit"
+    },
+    {
+      "id": "bank-2026-10-05",
+      "date": "2026-10-20",
+      "desc": "GST PAYMENT CBIC CHALLAN",
+      "amount": 90000,
+      "type": "debit"
+    },
+    {
+      "id": "bank-2026-11-01",
+      "date": "2026-11-04",
+      "desc": "NEFT/MEHTA FABRICS/INV 214",
+      "amount": 420000,
+      "type": "credit"
+    },
+    {
+      "id": "bank-2026-11-02",
+      "date": "2026-11-09",
+      "desc": "CASH DEP SURAT BR",
+      "amount": 80000,
+      "type": "credit"
+    },
+    {
+      "id": "bank-2026-11-03",
+      "date": "2026-11-15",
+      "desc": "UPI/RAJ GARMENTS/ORDER 83",
+      "amount": 150000,
+      "type": "credit"
+    },
+    {
+      "id": "bank-2026-11-04",
+      "date": "2026-11-18",
+      "desc": "NEFT/LAXMI TRADERS",
+      "amount": 150000,
+      "type": "credit"
+    },
+    {
+      "id": "bank-2026-11-05",
+      "date": "2026-11-05",
+      "desc": "ACH/NBFC LOAN/EMI",
+      "amount": 110000,
+      "type": "debit"
+    },
+    {
+      "id": "bank-2026-11-06",
+      "date": "2026-11-22",
+      "desc": "UPI/PACKING VENDOR",
+      "amount": 60000,
+      "type": "debit"
+    },
+    {
+      "id": "bank-2026-12-01",
+      "date": "2026-12-02",
+      "desc": "NEFT/MEHTA FABRICS/INV 223",
+      "amount": 300000,
+      "type": "credit"
+    },
+    {
+      "id": "bank-2026-12-02",
+      "date": "2026-12-05",
+      "desc": "CASH DEP SURAT BR",
+      "amount": 100000,
+      "type": "credit"
+    },
+    {
+      "id": "bank-2026-12-03",
+      "date": "2026-12-14",
+      "desc": "IMPS/SHAH TRADING/TRF",
+      "amount": 200000,
+      "type": "credit"
+    },
+    {
+      "id": "bank-2026-12-04",
+      "date": "2026-12-09",
+      "desc": "UPI/RAJ GARMENTS/ORDER 88",
+      "amount": 180000,
+      "type": "credit"
+    },
+    {
+      "id": "bank-2026-12-05",
+      "date": "2026-12-05",
+      "desc": "ACH/NBFC LOAN/EMI",
+      "amount": 110000,
+      "type": "debit"
+    },
+    {
+      "id": "bank-2026-12-06",
+      "date": "2026-12-19",
+      "desc": "GST PAYMENT CBIC CHALLAN",
+      "amount": 95000,
+      "type": "debit"
+    }
+  ]
+}
