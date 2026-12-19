@@ -51,7 +51,7 @@ export function getProvider(env = process.env, role) {
   if (name === 'gemini') {
     const key = env.GEMINI_API_KEY
     if (!key) throw new Error('GEMINI_API_KEY is not set')
-    const m = model || 'gemini-2.0-flash'
+    const m = model || 'gemini-3.5-flash-lite'
     const base = env.LLM_BASE_URL || 'https://generativelanguage.googleapis.com/v1beta'
     const st = stats()
     return {
