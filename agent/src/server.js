@@ -4,7 +4,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { dirname, join, normalize, extname } from 'node:path'
 import { createHash } from 'node:crypto'
-import { loadEnv } from './env.js'
+import { loadEnv, loaded as envLoaded } from './env.js'
 import { getProviders } from './llm.js'
 import { runAnalysis, listBorrowers, dataReceived } from './pipeline.js'
 
@@ -111,6 +111,7 @@ export const server = http.createServer(async (req, res) => {
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   server.listen(PORT, () => {
     console.log(`LoanGuard agent running at http://localhost:${PORT}  (site: ${SITE === join(ROOT, 'public') ? 'placeholder, run "npm run build" in landing/' : 'landing/dist'})`)
+    console.log(`.env settings found: ${envLoaded.length ? envLoaded.join(', ') : 'none (file missing, empty or not named exactly .env)'}`)
     if (providers) console.log(`Transaction Reader: ${providers.reader.name} / ${providers.reader.model}${providers.reader.effort ? ' / effort ' + providers.reader.effort : ''}\nAnalysis agent:     ${providers.analyst.name} / ${providers.analyst.model}${providers.analyst.effort ? ' / effort ' + providers.analyst.effort : ''}`)
     else console.log(`No AI configured${setupError ? ' (' + setupError + ')' : ''}. Copy agent/.env.example to agent/.env. See agent/README.md`)
   })
