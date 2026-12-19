@@ -58,7 +58,17 @@ const LABEL={customer_payment:"Customer payment",cash_deposit:"Cash deposit",own
 const WARN={sales_bank_gap:"Sales vs bank money gap",late_gst_filing:"Late GST filing",bounced_emi:"Bounced EMI"};
 const USERS={"priya@yournbfc.example":["Priya S.","analyst"],"neha@yournbfc.example":["Neha D.","manager"]};
 let user=JSON.parse(sessionStorage.getItem("lg_user")||"null"), tab=1, cur=null, list=null;
-const api=async(u,o)=>{const r=await fetch(u,o);const j=await r.json();if(!r.ok)throw new Error(j.error||r.status);return j};
+const SNAP=window.LG_SNAPSHOT||null;let DEC=[];try{DEC=JSON.parse(localStorage.getItem("lg_dec")||"[]")}catch(e){}
+const MONTH="2026-12";
+async function snapApi(u,o){
+  if(u=="/api/borrowers")return SNAP.list.map(r=>({...r,decision:[...DEC].reverse().find(d=>d.borrower_id==r.borrower.id)||null}));
+  if(u.startsWith("/api/borrowers/")){const d=SNAP.detail[u.split("/").pop()];if(!d)throw new Error("not found");return d}
+  if(u=="/api/decisions")return DEC;
+  if(u=="/api/decide"){const b=JSON.parse(o.body);if(!b.note||!b.note.trim())throw new Error("a short note is required");
+    const e={borrower_id:b.borrower_id,month:MONTH,decision:b.decision,note:b.note.trim(),user:b.user,role:b.role,at:new Date().toISOString().slice(0,19)};
+    DEC.push(e);try{localStorage.setItem("lg_dec",JSON.stringify(DEC))}catch(x){}return e}
+}
+const api=async(u,o)=>{if(SNAP)return snapApi(u,o);const r=await fetch(u,o);const j=await r.json();if(!r.ok)throw new Error(j.error||r.status);return j};
 const foot=(n,t,d)=>$("#foot").innerHTML=`<b>${n}</b><b>${t}</b>${d}`;
 
 function login(){
@@ -77,7 +87,7 @@ function doLogin(e){e.preventDefault();const u=USERS[$("#em").value.trim().toLow
   user=u;sessionStorage.setItem("lg_user",JSON.stringify(u));home()}
 function logout(){sessionStorage.removeItem("lg_user");user=null;login()}
 function nav(on){return `<div class="nav"><span class="logo"><i>L</i>LoanGuard</span><a class="${on=="b"?"on":""}" onclick="home()">Borrowers</a><a class="${on=="d"?"on":""}" onclick="decisionsPage()">My decisions</a>
- <div class="who"><b>${esc(user[0])}</b>${esc(user[1])} · NBFC credit team · <a href="#" onclick="logout();return false">Sign out</a></div></div>`}
+ ${SNAP?'<span class="pill v-ins" title="Results were computed ahead of time by the offline stand-in, not live AI">Demo snapshot</span>':''}<div class="who"><b>${esc(user[0])}</b>${esc(user[1])} · NBFC credit team · <a href="#" onclick="logout();return false">Sign out</a></div></div>`}
 
 async function home(){
   foot(3,"Analyst home: Borrowers to review","The boxes count how many borrowers need attention. The list is sorted most serious first.");
@@ -177,7 +187,7 @@ function tReport(r,p,f){
   return `<div class="grid g-main"><div class="card"><div style="display:flex;justify-content:space-between"><div><h2 style="font-size:18px">Loan monitoring report: ${esc(p.name)} (${esc(p.id)})</h2><div class="sm">NBFC credit team · December 2026 · Written by AI agent ② for ${esc(user[0])} · Ready to print or file</div></div>${pill(r.verdict)}</div><hr style="border:0;border-top:1px solid var(--line)">
   <div class="grid g2"><div><h2>1. In one line</h2><p>${esc(o.report.one_line)}</p><h2>2. What changed this month</h2><ul>${o.report.what_changed.map(x=>`<li>${esc(x)}</li>`).join("")}</ul><h2>3. Decision</h2><p class="sm">To be recorded by the analyst. The report never recommends an action on the loan.</p></div>
   <div class="agent a2"><h3>📞 Questions to ask the owner</h3><ol>${q.map(x=>`<li>“${esc(x)}”</li>`).join("")}</ol></div></div>
-  <p class="noprint"><button class="btn p" onclick="tab=6;render()">Go to Decide →</button> <button class="btn" onclick="window.print()">Print / save as PDF</button> <button class="btn" onclick="navigator.clipboard.writeText(cur.analysis.output.report.questions.map((x,i)=>(i+1)+'. '+x).join('\\n'));this.textContent='Copied ✓'">Copy questions</button></p></div>
+  <p class="noprint"><button class="btn p" onclick="tab=6;render()">Go to Decide →</button> ${SNAP?"":'<button class="btn" onclick="window.print()">Print / save as PDF</button>'} <button class="btn" onclick="navigator.clipboard.writeText(cur.analysis.output.report.questions.map((x,i)=>(i+1)+'. '+x).join('\\n'));this.textContent='Copied ✓'">Copy questions</button></p></div>
   <div class="card" style="border-color:#9bd7b6"><h2>Safety checks on the report <span class="pill v-ins">Automatic</span></h2><ul style="list-style:none;padding:0">${["Every ₹ and % figure is found in the data","No new reason beyond the analysis","No advice to change the loan",`"${esc(p.id)}" swapped back to the real name`].map(x=>`<li class="ok">${x}</li>`).join("")}</ul><div class="accept"><b>Accepted</b> on attempt ${r.analysis.attempts.length} of 2</div></div></div>`;
 }
 function tEvid(r){
