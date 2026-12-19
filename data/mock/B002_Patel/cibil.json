@@ -1,0 +1,28 @@
+{
+  "borrower_id": "B002",
+  "name": "Patel Auto Components",
+  "pan": "ABCDE1001F",
+  "report_date": "2026-12-01",
+  "cibil_score": 688,
+  "active_accounts": [
+    {
+      "lender": "This Bank (fictional)",
+      "type": "Business term loan",
+      "sanctioned": 15000000,
+      "emi": 340000,
+      "days_past_due": 35,
+      "status": "SMA-1"
+    },
+    {
+      "lender": "Fictional NBFC Ltd",
+      "type": "Vehicle loan",
+      "sanctioned": 1200000,
+      "emi": 28000,
+      "days_past_due": 0,
+      "status": "Standard"
+    }
+  ],
+  "enquiries_last_6_months": 4,
+  "written_off_accounts": 0,
+  "suit_filed": false
+}

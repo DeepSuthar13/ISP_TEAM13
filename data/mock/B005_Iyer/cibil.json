@@ -1,0 +1,28 @@
+{
+  "borrower_id": "B005",
+  "name": "Iyer Digital Print Studio",
+  "pan": "ABCDE1004F",
+  "report_date": "2026-12-01",
+  "cibil_score": 734,
+  "active_accounts": [
+    {
+      "lender": "This Bank (fictional)",
+      "type": "Business term loan",
+      "sanctioned": 6000000,
+      "emi": 140000,
+      "days_past_due": 0,
+      "status": "Standard"
+    },
+    {
+      "lender": "Fictional NBFC Ltd",
+      "type": "Vehicle loan",
+      "sanctioned": 1200000,
+      "emi": 28000,
+      "days_past_due": 0,
+      "status": "Standard"
+    }
+  ],
+  "enquiries_last_6_months": 2,
+  "written_off_accounts": 0,
+  "suit_filed": false
+}

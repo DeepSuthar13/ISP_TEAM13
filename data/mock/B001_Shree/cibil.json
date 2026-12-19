@@ -1,0 +1,28 @@
+{
+  "borrower_id": "B001",
+  "name": "Shree Ganesh Textiles",
+  "pan": "ABCDE1000F",
+  "report_date": "2026-12-01",
+  "cibil_score": 762,
+  "active_accounts": [
+    {
+      "lender": "This Bank (fictional)",
+      "type": "Business term loan",
+      "sanctioned": 8000000,
+      "emi": 185000,
+      "days_past_due": 0,
+      "status": "Standard"
+    },
+    {
+      "lender": "Fictional NBFC Ltd",
+      "type": "Vehicle loan",
+      "sanctioned": 1200000,
+      "emi": 28000,
+      "days_past_due": 0,
+      "status": "Standard"
+    }
+  ],
+  "enquiries_last_6_months": 1,
+  "written_off_accounts": 0,
+  "suit_filed": false
+}
