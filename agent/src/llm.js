@@ -6,16 +6,32 @@
 
 const TIMEOUT_MS = Number(process.env.LLM_TIMEOUT_MS || 180000)
 
-async function post(url, headers, body) {
+// Busy/limit errors (429, 500, 502, 503, 504) are temporary: wait and try again.
+const RETRY_WAITS_MS = (process.env.LLM_RETRY_WAITS_MS || '3000,8000,20000,40000').split(',').map(Number)
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
+
+async function postOnce(url, headers, body) {
   const ctl = new AbortController()
   const t = setTimeout(() => ctl.abort(), TIMEOUT_MS)
   try {
     const res = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify(body), signal: ctl.signal })
     const text = await res.text()
-    if (!res.ok) throw new Error(`LLM HTTP ${res.status}: ${text.slice(0, 300)}`)
+    if (!res.ok) { const e = new Error(`LLM HTTP ${res.status}: ${text.slice(0, 300)}`); e.status = res.status; throw e }
     return JSON.parse(text)
   } finally {
     clearTimeout(t)
+  }
+}
+
+async function post(url, headers, body) {
+  for (let i = 0; ; i++) {
+    try { return await postOnce(url, headers, body) }
+    catch (e) {
+      const temporary = [429, 500, 502, 503, 504].includes(e.status)
+      if (!temporary || i >= RETRY_WAITS_MS.length) throw e
+      console.log(`  AI service busy (HTTP ${e.status}), waiting ${RETRY_WAITS_MS[i] / 1000}s and trying again...`)
+      await sleep(RETRY_WAITS_MS[i])
+    }
   }
 }
 
