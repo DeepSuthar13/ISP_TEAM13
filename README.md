@@ -16,6 +16,10 @@
   - Code, not the AI, does the SMA classification, alert thresholds and RBI deadline tracking. The analyst decides what to do: close the alert, watch-list the borrower, call them or escalate. The agent never contacts a borrower or changes a limit.
   - Buyers: risk teams at public sector banks, SIDBI and NBFCs in RBI's Upper and Middle Layers. RBI's 2026 fraud rules require these lenders to run an early-warning system.
 
+- Wireframe
+  - Colour mockup of the 10 screens, from sign in to recording the analyst's decision: [docs/wireframe/README.md](docs/wireframe/README.md) (PDF: [docs/wireframe/Group13_Wireframe.pdf](docs/wireframe/Group13_Wireframe.pdf)).
+  - Two AI agents: Transaction Reader (labels bank lines) and Analysis (explains and writes the report). Fixed rules set the verdict, and a person makes every decision.
+
 - Contribution
   - All members set up their laptops and signed up for the GitHub Student Developer Pack.
   - Deep Suthar:
