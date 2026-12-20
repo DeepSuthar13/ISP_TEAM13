@@ -46,6 +46,39 @@ async function post(url, headers, body) {
   }
 }
 
+// Several keys (one per teammate's Google account, each with its own free allowance): if one is busy, out of quota or
+// rejected, the next one is tried straight away. Only when every key has failed do we wait and go round again.
+async function postRotating(url, keyHeader, keys, body, state) {
+  const n = keys.length
+  for (let round = 0; ; round++) {
+    let last
+    for (let k = 0; k < n; k++) {
+      const idx = (state.i + k) % n
+      try {
+        const r = await postOnce(url, keyHeader(keys[idx]), body)
+        state.i = idx
+        return r
+      } catch (e) {
+        const temporary = [429, 500, 502, 503, 504].includes(e.status)
+        const badKey = n > 1 && [400, 401, 403].includes(e.status) && /api key|permission|credential/i.test(e.message)
+        if (!temporary && !badKey) throw e
+        last = e
+        if (n > 1) console.log(`  Gemini key ${idx + 1} of ${n}: HTTP ${e.status}, trying the next key...`)
+      }
+    }
+    if (round >= RETRY_WAITS_MS.length) throw last
+    const wait = Math.min(Math.max(RETRY_WAITS_MS[round], last.retryAfterMs || 0), 120000)
+    console.log(`  AI service busy (HTTP ${last.status}), waiting ${Math.round(wait / 1000)}s and trying again...`)
+    await sleep(wait)
+  }
+}
+
+export function geminiKeys(env) {
+  const list = [env.GEMINI_API_KEY, env.GEMINI_API_KEYS, ...[2, 3, 4, 5, 6].map((n) => env[`GEMINI_API_KEY_${n}`])]
+    .filter(Boolean).join(',').split(',').map((k) => k.trim()).filter(Boolean)
+  return [...new Set(list)]
+}
+
 export function parseJson(text) {
   if (typeof text !== 'string') throw new Error('Model returned no text')
   let s = text.trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '')
@@ -76,19 +109,20 @@ export function getProvider(env = process.env, role) {
   if (name === 'mock') return { name: 'mock', model: 'mock-heuristic', role, stats: stats(), chat: mockChat }
 
   if (name === 'gemini') {
-    const key = env.GEMINI_API_KEY
-    if (!key) throw new Error('GEMINI_API_KEY is not set')
+    const keys = geminiKeys(env)
+    if (!keys.length) throw new Error('GEMINI_API_KEY is not set')
+    const rot = { i: 0 }
     const m = model || 'gemini-3.5-flash-lite'
     const base = env.LLM_BASE_URL || 'https://generativelanguage.googleapis.com/v1beta'
     const st = stats()
     return {
       name, model: m, role, stats: st,
       async chat({ system, user, temperature = 0.2 }) {
-        const j = await post(`${base}/models/${m}:generateContent`, { 'x-goog-api-key': key }, {
+        const j = await postRotating(`${base}/models/${m}:generateContent`, (k) => ({ 'x-goog-api-key': k }), keys, {
           systemInstruction: { parts: [{ text: system }] },
           contents: [{ role: 'user', parts: [{ text: user }] }],
           generationConfig: { temperature, responseMimeType: 'application/json' },
-        })
+        }, rot)
         st.calls++; st.input_tokens += j.usageMetadata?.promptTokenCount || 0; st.output_tokens += j.usageMetadata?.candidatesTokenCount || 0
         const parts = j.candidates?.[0]?.content?.parts
         if (!parts) throw new Error('Gemini returned no content: ' + JSON.stringify(j).slice(0, 200))

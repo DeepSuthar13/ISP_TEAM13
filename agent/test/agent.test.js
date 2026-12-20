@@ -7,7 +7,7 @@ import { join } from 'node:path'
 import { DATA, getBorrower } from '../src/data.js'
 import { computeFacts } from '../src/features.js'
 import { allowedNumbers, checkNumbers, validateAnalysis, validateReader } from '../src/validate.js'
-import { getProvider } from '../src/llm.js'
+import { getProvider, geminiKeys } from '../src/llm.js'
 import { runAnalysis } from '../src/pipeline.js'
 
 const stop = (srv) => { srv.close(); srv.closeAllConnections?.() }
@@ -287,4 +287,24 @@ test('google sign-in: checks audience, issuer, expiry and allow-list', async () 
   await assert.rejects(() => verifyGoogle('tok', { ...env, ALLOWED_DOMAINS: 'bank.example' }, f(ok)), /not allowed/)
   assert.ok(await verifyGoogle('tok', { ...env, ALLOWED_DOMAINS: 'corp.example' }, f(ok)))
   await assert.rejects(() => verifyGoogle('tok', {}, f(ok)), /not set up/)
+})
+
+test('Gemini: several keys are read, and a busy key hands over to the next one', async () => {
+  assert.deepEqual(geminiKeys({ GEMINI_API_KEY: 'a', GEMINI_API_KEY_2: 'b', GEMINI_API_KEYS: 'c, a' }), ['a', 'c', 'b'])
+  const seen = []
+  const srv = http.createServer((req, res) => {
+    const k = req.headers['x-goog-api-key']; seen.push(k)
+    req.resume()
+    if (k === 'k1') { res.statusCode = 429; return res.end('quota') }
+    res.setHeader('content-type', 'application/json')
+    res.end(JSON.stringify({ candidates: [{ content: { parts: [{ text: '{"ok":true}' }] } }] }))
+  })
+  await new Promise((r) => srv.listen(0, r))
+  try {
+    const p = getProvider({ LLM_PROVIDER: 'gemini', GEMINI_API_KEY: 'k1', GEMINI_API_KEY_2: 'k2', LLM_BASE_URL: `http://127.0.0.1:${srv.address().port}` })
+    assert.equal(await p.chat({ system: 's', user: 'u' }), '{"ok":true}')
+    assert.deepEqual(seen, ['k1', 'k2'])
+    await p.chat({ system: 's', user: 'u' })
+    assert.equal(seen.at(-1), 'k2') // stays on the key that worked
+  } finally { srv.close() }
 })

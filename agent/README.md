@@ -52,6 +52,12 @@ Mock mode is a crude script, **not an AI**. Every screen shows a "mock" label an
 
 The Claude API key comes from <https://console.anthropic.com> and is **separate from a claude.ai or Claude Code subscription**, billed per use. One borrower is 12 small Haiku calls plus one Sonnet call; I expect a few US cents per borrower, but I have not measured it. The run screen shows the real token counts. Free alternatives: set `LLM_PROVIDER=gemini` or `groq` (see `.env.example`).
 
+## Backup Gemini keys
+
+The free Gemini allowance is counted per Google project. Each teammate can create a key from their own Google account and
+add it as `GEMINI_API_KEY_2`, `GEMINI_API_KEY_3`, ... in `.env` (or comma-separate them in `GEMINI_API_KEYS`). If one key is
+busy, out of quota or rejected, the next is used straight away; the agent only waits when every key has failed.
+
 ## Google sign-in (optional)
 
 Without it, the sign-in page offers the demo email login (any email and password). To switch Google sign-in on:
