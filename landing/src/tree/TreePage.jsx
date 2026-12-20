@@ -3,7 +3,7 @@ import { useRef } from 'react'
 import { motion, useScroll, useTransform, useSpring } from 'framer-motion'
 import { Cursor, Magnetic, Tilt, usePointerInput, useLetterField } from './ui.jsx'
 
-const TreeScene = lazy(() => import('./TreeScene.jsx'))
+const FinanceScene = lazy(() => import('../scene/FinanceScene.jsx'))
 
 const ease = [0.16, 1, 0.3, 1]
 const rise = (delay = 0) => ({
@@ -24,9 +24,9 @@ const SIGNALS = ['Sales vs bank gap', 'GSTR-3B below GSTR-1', 'Late GST filing',
 
 const STEPS = [
   { n: '01', t: 'Collect', d: 'Each month, with the borrower’s consent, GST returns and bank statements arrive through the Account Aggregator. The EMI record comes from your own loan system.' },
-  { n: '02', t: 'Categorise', d: 'The Transaction Reader (Claude Haiku) reads every bank line and says what kind of payment it is: customer, card or UPI settlement, cash, EMI, tax, supplier, or the owner’s own money.' },
-  { n: '03', t: 'Analyse', d: 'The Analysis agent (Claude Sonnet) studies the whole picture, with simple guideline checks as hints, and says whether the borrower looks safe, suspicious or concerning, with every reason tied to evidence.' },
-  { n: '04', t: 'Decide', d: 'The AI never tells anyone what to do. The analyst dismisses, watch-lists, calls the borrower or escalates, and every choice is saved with a name, a note and a time.' },
+  { n: '02', t: 'Categorise', d: 'Every bank line is sorted by type: customer payment, card or UPI settlement, cash, EMI, tax, supplier, or the owner’s own money.' },
+  { n: '03', t: 'Analyse', d: 'LoanGuard studies the whole picture and rates the borrower safe, suspicious or concerning, with every reason tied to evidence.' },
+  { n: '04', t: 'Decide', d: 'LoanGuard never tells anyone what to do. The analyst dismisses, watch-lists, calls the borrower or escalates, and every choice is saved with a name, a note and a time.' },
 ]
 
 const VERDICTS = [
@@ -58,7 +58,7 @@ export default function TreePage() {
       <motion.div className="progress" style={{ scaleX: bar }} />
       <motion.div className="stage" aria-hidden="true" style={{ opacity: stageOpacity }}>
         <div className="stage__bg" />
-        {webgl && <Suspense fallback={null}><TreeScene /></Suspense>}
+        {webgl && <Suspense fallback={null}><FinanceScene variant="hero" /></Suspense>}
       </motion.div>
 
       <motion.header className="nav" {...rise(0.1)}>
@@ -92,8 +92,8 @@ export default function TreePage() {
             </h1>
             <motion.p className="lede" {...rise(1.1)}>
               LoanGuard reads GST returns, bank statements and EMI payments every month and warns your
-              credit team <strong>before</strong> a payment is missed. One AI agent categorises every payment, another
-              judges how worrying the borrower looks, and a person decides.
+              credit team <strong>before</strong> a payment is missed. Every payment is sorted, every borrower is rated
+              safe, suspicious or concerning, and a person decides.
             </motion.p>
             <motion.div className="cta" {...rise(1.3)}>
               <Magnetic className="btn btn--gold" href="app.html">
@@ -106,8 +106,8 @@ export default function TreePage() {
             </motion.div>
           </div>
           <motion.p className="hint" {...rise(2.4)} aria-hidden="true">
-            <span className="hint--fine">Move your cursor through the tree · click to send a pulse · drag to rotate · try the coins</span>
-            <span className="hint--coarse">Touch the tree · tap to send a pulse · drag to rotate</span>
+            <span className="hint--fine">Move your cursor · click to spin the coins and pulse the chart</span>
+            <span className="hint--coarse">Tap anywhere to spin the coins and pulse the chart</span>
           </motion.p>
           <motion.div className="scrollhint" {...rise(2)} aria-hidden="true"><span /></motion.div>
         </section>
@@ -137,8 +137,8 @@ export default function TreePage() {
         <section className="section" id="verdicts">
           <motion.div className="section__head" {...inView()}>
             <p className="eyebrow">Verdicts</p>
-            <h2 className="h2">The AI judges. A person decides.</h2>
-            <p className="sub">The Analysis agent sees a few simple guideline checks as hints, but weighs the whole picture itself. It only says how worrying a borrower looks, and never recommends calling, restricting or reporting anyone.</p>
+            <h2 className="h2">LoanGuard assesses. You decide.</h2>
+            <p className="sub">Four plain ratings tell you where to look first. LoanGuard only says how worrying a borrower looks, and never recommends calling, restricting or reporting anyone.</p>
           </motion.div>
           <div className="verdicts">
             {VERDICTS.map((v, i) => (
@@ -149,17 +149,17 @@ export default function TreePage() {
             ))}
           </div>
           <motion.div className="principles" {...inView(0.1)}>
-            <div><b>Code counts</b><span>Every number and safety check is computed by code, so the AI never does arithmetic.</span></div>
-            <div><b>AI judges</b><span>One of four verdicts, with reasons tied to evidence. Names are hidden from it.</span></div>
+            <div><b>Numbers you can trace</b><span>Every figure is calculated from the original GST return, bank entry or credit record, and linked to it.</span></div>
+            <div><b>Clear ratings</b><span>One of four ratings, with reasons tied to evidence.</span></div>
             <div><b>People act</b><span>LoanGuard never calls a borrower, changes a loan or reports to RBI by itself.</span></div>
           </motion.div>
         </section>
 
         <section className="section" id="example">
           <motion.div className="section__head" {...inView()}>
-            <p className="eyebrow">What the analyst agent sees</p>
+            <p className="eyebrow">An example</p>
             <h2 className="h2">Khan Steel Fabricators, December check</h2>
-            <p className="sub">The team’s mock data: a steel fabricator in Indore with a ₹3 crore loan. These numbers are computed by code from the data.</p>
+            <p className="sub">The team’s mock data: a steel fabricator in Indore with a ₹3 crore loan. These numbers are calculated from the data.</p>
           </motion.div>
           <motion.div className="example" {...inView(0.1)}>
             <div className="example__stats">
@@ -168,12 +168,11 @@ export default function TreePage() {
               <div><span>Credit score, 12 months</span><b className="warn">712 → 631</b></div>
               <div><span>Bank balance</span><b className="warn">₹97.5 lakh → ₹2.83 lakh</b></div>
               <div><span>Enquiries, last 6 months</span><b>9</b></div>
-              <div><span>Verdict</span><b><span className="chip v-na">the AI decides</span></b></div>
+              <div><span>Rating</span><b><span className="chip v-concern">concerning</span></b></div>
             </div>
             <blockquote>
-              Nothing here is labelled a warning. The Analysis agent gets these numbers and the guideline checks, weighs them against the
-              borrower’s history, and gives its own verdict with evidence. Open the console and run it to see.
-              <cite>Verdicts come from the AI agent when you run the analysis. This page never shows a made-up one.</cite>
+              Instalments bounced three months running, the balance has nearly run out and the credit score is sliding. LoanGuard puts this borrower at the top of the list, with the evidence one click away.
+              <cite>Mock data for illustration. In the console, ratings come from the live assessment.</cite>
             </blockquote>
           </motion.div>
         </section>

@@ -52,6 +52,16 @@ Mock mode is a crude script, **not an AI**. Every screen shows a "mock" label an
 
 The Claude API key comes from <https://console.anthropic.com> and is **separate from a claude.ai or Claude Code subscription**, billed per use. One borrower is 12 small Haiku calls plus one Sonnet call; I expect a few US cents per borrower, but I have not measured it. The run screen shows the real token counts. Free alternatives: set `LLM_PROVIDER=gemini` or `groq` (see `.env.example`).
 
+## Google sign-in (optional)
+
+Without it, the sign-in page offers the demo email login (any email and password). To switch Google sign-in on:
+1. Go to <https://console.cloud.google.com/apis/credentials>, create a project if asked, then **Create credentials, OAuth client ID, Web application**.
+2. Under **Authorised JavaScript origins** add `http://localhost:8787` (and `http://localhost:5173` if you use `npm run dev`, and your website address once deployed).
+3. Copy the client ID (it ends in `.apps.googleusercontent.com`; it is not a secret) into `agent\.env` as `GOOGLE_CLIENT_ID=...`, then restart the server.
+4. Optional: `ALLOWED_DOMAINS=yournbfc.example` or `ALLOWED_EMAILS=a@x.com,b@y.com` limits who may sign in.
+
+The server asks Google to confirm each login before accepting it. The website then keeps the user signed in for that browser tab only.
+
 ## Other commands
 
 ```bash

@@ -274,3 +274,17 @@ test('GUIDELINES=on adds the checks to the analyst prompt', async () => {
   process.env.GUIDELINES = 'on'
   try { assert.ok(buildCaseFile(b, f, []).guideline_checks.some((c) => c.tripped)) } finally { delete process.env.GUIDELINES }
 })
+
+test('google sign-in: checks audience, issuer, expiry and allow-list', async () => {
+  const { verifyGoogle } = await import('../src/auth.js')
+  const ok = { aud: 'cid', iss: 'accounts.google.com', email_verified: 'true', exp: String(Math.floor(Date.now() / 1000) + 600), email: 'Priya@Corp.example', name: 'Priya S' }
+  const f = (t, good = true) => async () => ({ ok: good, json: async () => t })
+  const env = { GOOGLE_CLIENT_ID: 'cid' }
+  assert.equal((await verifyGoogle('tok', env, f(ok))).email, 'priya@corp.example')
+  await assert.rejects(() => verifyGoogle('tok', env, f({ ...ok, aud: 'other' })), /not issued for LoanGuard/)
+  await assert.rejects(() => verifyGoogle('tok', env, f({ ...ok, exp: '1' })), /expired/)
+  await assert.rejects(() => verifyGoogle('tok', env, f(ok, false)), /did not accept/)
+  await assert.rejects(() => verifyGoogle('tok', { ...env, ALLOWED_DOMAINS: 'bank.example' }, f(ok)), /not allowed/)
+  assert.ok(await verifyGoogle('tok', { ...env, ALLOWED_DOMAINS: 'corp.example' }, f(ok)))
+  await assert.rejects(() => verifyGoogle('tok', {}, f(ok)), /not set up/)
+})

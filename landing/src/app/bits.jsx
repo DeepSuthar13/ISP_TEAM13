@@ -23,13 +23,17 @@ export const rupees = (x) => `₹${Math.round(x).toLocaleString('en-IN')}`
 export const monthName = (m, long) => new Date(m + '-15').toLocaleString('en-IN', { month: long ? 'long' : 'short', year: 'numeric' })
 export const dayName = (d) => new Date(d).toLocaleString('en-IN', { day: '2-digit', month: 'short' })
 
-export function Meter({ value }) {
-  return (
-    <div className="meter" aria-label={`Confidence ${Math.round(value * 100)}%`}>
-      <motion.i initial={{ width: 0 }} animate={{ width: `${Math.round(value * 100)}%` }} transition={{ duration: 1.2, ease: [0.16, 1, 0.3, 1] }} />
-      <span>{Math.round(value * 100)}% sure</span>
-    </div>
-  )
+// Counts up from 0 when it appears.
+export function CountUp({ to }) {
+  const [v, setV] = useState(0)
+  useEffect(() => {
+    if (typeof to !== 'number') return
+    let raf, t0
+    const step = (t) => { t0 ??= t; const p = Math.min(1, (t - t0) / 900); setV(Math.round(to * (1 - Math.pow(1 - p, 3)))); if (p < 1) raf = requestAnimationFrame(step) }
+    raf = requestAnimationFrame(step)
+    return () => cancelAnimationFrame(raf)
+  }, [to])
+  return typeof to === 'number' ? v : to
 }
 
 export function Card({ title, tag, children, className = '', accent }) {
@@ -38,34 +42,6 @@ export function Card({ title, tag, children, className = '', accent }) {
       {(title || tag) && <header>{title && <h3>{title}</h3>}{tag && <span className="ap-tag">{tag}</span>}</header>}
       {children}
     </section>
-  )
-}
-
-// GST sales vs bank credits, by month. Drawn as SVG so it needs no chart library.
-export function TrendChart({ months }) {
-  const W = 640, H = 200, P = { l: 44, r: 12, t: 14, b: 26 }
-  const rows = months.map((m) => ({ m: m.month, g: m.gstr1_lakh ?? m.gstr1?.taxable_lakh ?? null, b: m.bank_credits_lakh ?? m.bank?.credits_lakh ?? null }))
-  const max = Math.max(1, ...rows.flatMap((r) => [r.g || 0, r.b || 0])) * 1.1
-  const x = (i) => P.l + (i * (W - P.l - P.r)) / (rows.length - 1)
-  const y = (v) => P.t + (1 - v / max) * (H - P.t - P.b)
-  const path = (k) => {
-    let d = '', pen = false
-    rows.forEach((r, i) => { if (r[k] == null) { pen = false; return } d += `${pen ? 'L' : 'M'}${x(i).toFixed(1)},${y(r[k]).toFixed(1)}`; pen = true })
-    return d
-  }
-  const ticks = [0, 0.5, 1].map((t) => t * max)
-  return (
-    <svg className="trend" viewBox={`0 0 ${W} ${H}`} role="img" aria-label="GST sales and bank credits by month">
-      <defs>
-        <linearGradient id="gG" x1="0" x2="1"><stop offset="0" stopColor="#ffb23a" /><stop offset="1" stopColor="#ffe7a8" /></linearGradient>
-        <linearGradient id="gB" x1="0" x2="1"><stop offset="0" stopColor="#4fd1a1" /><stop offset="1" stopColor="#9be8c7" /></linearGradient>
-      </defs>
-      {ticks.map((t, i) => (<g key={i}><line x1={P.l} x2={W - P.r} y1={y(t)} y2={y(t)} stroke="rgba(214,150,70,.14)" /><text x={P.l - 8} y={y(t) + 4} textAnchor="end" className="trend__t">{Math.round(t)}</text></g>))}
-      {rows.map((r, i) => (i % 2 === 0 || i === rows.length - 1) && <text key={r.m} x={x(i)} y={H - 6} textAnchor="middle" className="trend__t">{new Date(r.m + '-15').toLocaleString('en-IN', { month: 'short' })}</text>)}
-      <motion.path d={path('g')} fill="none" stroke="url(#gG)" strokeWidth="2.6" strokeLinecap="round" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 1.6, ease: 'easeOut' }} />
-      <motion.path d={path('b')} fill="none" stroke="url(#gB)" strokeWidth="2.6" strokeLinecap="round" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 1.6, delay: 0.2, ease: 'easeOut' }} />
-      {rows.map((r, i) => r.g == null && <text key={'nf' + i} x={x(i)} y={P.t + 10} textAnchor="middle" className="trend__nf">no return</text>)}
-    </svg>
   )
 }
 
@@ -94,23 +70,16 @@ export function Stepper({ steps, current, onGo }) {
   )
 }
 
-// Live view of the two agents while they work.
+// Live progress while a borrower is being assessed.
 export function RunPanel({ run }) {
   if (!run) return null
-  const r = run.stage === 'reader' ? run : null
-  const pctR = run.stage === 'analyst' || run.stage === 'done' ? 100 : run.total ? (run.done / run.total) * 100 : 3
+  const stage = run.stage
+  const pct = stage === 'done' ? 100 : stage === 'analyst' ? 78 : stage === 'reader' && run.total ? 10 + (run.done / run.total) * 55 : 6
+  const text = stage === 'done' ? 'Done' : stage === 'analyst' ? 'Reviewing the whole picture…' : 'Sorting bank entries…'
   return (
     <div className="runpanel" role="status">
-      <div className="runpanel__row">
-        <b><i className="steps__n steps__n--1">1</i>Transaction Reader</b>
-        <div className="runbar"><motion.i animate={{ width: `${pctR}%` }} transition={{ duration: 0.5 }} /></div>
-        <span>{run.stage === 'reader' || run.stage === 'started' ? `Labelling bank lines… ${r?.done ?? 0} of ${r?.total ?? 12} months` : 'Every line labelled'}</span>
-      </div>
-      <div className="runpanel__row">
-        <b><i className="steps__n steps__n--2">2</i>Analysis agent</b>
-        <div className="runbar"><motion.i className={run.stage === 'analyst' ? 'runbar--pulse' : ''} animate={{ width: run.stage === 'analyst' ? '70%' : run.stage === 'done' ? '100%' : '0%' }} transition={{ duration: run.stage === 'analyst' ? 25 : 0.4, ease: 'easeOut' }} /></div>
-        <span>{run.stage === 'analyst' ? 'Weighing the whole picture… this can take up to a minute' : run.stage === 'done' ? 'Done' : 'Waiting for agent 1'}</span>
-      </div>
+      <div className="runbar"><motion.i animate={{ width: `${pct}%` }} transition={{ duration: stage === 'analyst' ? 20 : 0.5, ease: 'easeOut' }} className={stage === 'analyst' ? 'runbar--pulse' : ''} /></div>
+      <span>{text}</span>
     </div>
   )
 }

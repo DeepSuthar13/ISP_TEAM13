@@ -8,7 +8,7 @@ import Borrowers from './borrowers.jsx'
 import Case from './case.jsx'
 import Decisions from './decisions.jsx'
 
-const TreeScene = lazy(() => import('../tree/TreeScene.jsx'))
+const FinanceScene = lazy(() => import('../scene/FinanceScene.jsx'))
 
 const parse = () => (location.hash.replace(/^#\/?/, '') || 'signin').split('/')
 
@@ -24,7 +24,7 @@ function Stage({ calm }) {
   return (
     <div className={`stage ${calm ? 'stage--calm' : ''}`} aria-hidden="true">
       <div className="stage__bg" />
-      {webgl && <Suspense fallback={null}><TreeScene /></Suspense>}
+      {webgl && <Suspense fallback={null}><FinanceScene variant={calm ? 'app' : 'auth'} /></Suspense>}
       <div className="stage__veil" />
     </div>
   )
@@ -81,7 +81,7 @@ export default function App() {
   useEffect(() => { if (!authed && !['signin', 'access'].includes(page)) go('signin') }, [authed, page])
 
   let view
-  if (!authed || page === 'signin') view = <SignIn key="in" onSignIn={signIn} />
+  if (!authed || page === 'signin') view = <SignIn key="in" onSignIn={signIn} googleClientId={status?.google_client_id} />
   else if (page === 'access') view = <Access key="ac" />
   else if (page === 'decisions') view = <Decisions key="de" />
   else if (page === 'borrowers' && a) view = <Case key={'c' + a} id={a} step={b || 'data'} />
@@ -99,7 +99,7 @@ export default function App() {
             <a className={page === 'decisions' ? 'on' : ''} href="#/decisions">My decisions</a>
             <a href="./index.html">About</a>
           </nav>
-          <div className="ap-user"><b>{user.name}</b><span>{user.role} · NBFC credit team</span><button onClick={signOut}>Sign out</button></div>
+          <div className="ap-user">{user.picture && <img className="user-avatar" src={user.picture} alt="" referrerPolicy="no-referrer" />}<div className="who"><b>{user.name}</b><span>{user.role} · NBFC credit team</span><button onClick={signOut}>Sign out</button></div></div>
         </header>
       )}
       <main className="ap-main" data-ui>
@@ -107,10 +107,10 @@ export default function App() {
           <div className="ap-banner ap-banner--bad"><b>The agent server is not reachable.</b> {offline}</div>
         )}
         {status && !status.configured && authed && (
-          <div className="ap-banner ap-banner--warn"><b>No AI is configured yet.</b> You can browse the data, but the agents cannot run. {status.error ? `(${status.error})` : ''} Copy <code>agent/.env.example</code> to <code>agent/.env</code>, add your key, and restart the server.</div>
+          <div className="ap-banner ap-banner--warn"><b>Assessments are not set up yet.</b> You can browse the data, but assessments cannot run. {status.error ? `(${status.error})` : ''} Copy <code>agent/.env.example</code> to <code>agent/.env</code>, add your key, and restart the server.</div>
         )}
         {status?.mock && authed && (
-          <div className="ap-banner ap-banner--warn"><b>Mock mode.</b> The agents are replaced by a simple offline script so you can see the screens. These verdicts are not from a real AI.</div>
+          <div className="ap-banner ap-banner--warn"><b>Demo mode.</b> Results come from a simple offline script, not a real AI.</div>
         )}
         <AnimatePresence mode="wait">
           <motion.div key={page + (a || '')} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}>

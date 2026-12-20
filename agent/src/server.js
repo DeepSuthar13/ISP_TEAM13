@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url'
 import { dirname, join, normalize, extname } from 'node:path'
 import { createHash } from 'node:crypto'
 import { loadEnv, loaded as envLoaded } from './env.js'
+import { verifyGoogle } from './auth.js'
 import { getProviders } from './llm.js'
 import { runAnalysis, listBorrowers, dataReceived } from './pipeline.js'
 
@@ -43,7 +44,12 @@ export const server = http.createServer(async (req, res) => {
   if (req.method === 'OPTIONS') return send(res, 204, '')
   try {
     if (path === '/api/status')
-      return send(res, 200, { configured: !!providers, error: setupError, mock: providers?.reader.name === 'mock', reader: describe(providers?.reader), analyst: describe(providers?.analyst) })
+      return send(res, 200, { google_client_id: process.env.GOOGLE_CLIENT_ID || null, configured: !!providers, error: setupError, mock: providers?.reader.name === 'mock', reader: describe(providers?.reader), analyst: describe(providers?.analyst) })
+
+    if (path === '/api/auth/google' && req.method === 'POST') {
+      try { return send(res, 200, await verifyGoogle((await readBody(req)).credential)) }
+      catch (e) { return send(res, 401, { error: e.message }) }
+    }
 
     if (path === '/api/borrowers') {
       const ds = await decisions()
