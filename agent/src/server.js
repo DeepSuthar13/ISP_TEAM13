@@ -118,6 +118,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   server.listen(PORT, () => {
     console.log(`LoanGuard agent running at http://localhost:${PORT}  (site: ${SITE === join(ROOT, 'public') ? 'placeholder, run "npm run build" in landing/' : 'landing/dist'})`)
     console.log(`.env settings found: ${envLoaded.length ? envLoaded.join(', ') : 'none (file missing, empty or not named exactly .env)'}`)
+    if (process.env.GOOGLE_CLIENT_ID && !process.env.ALLOWED_EMAILS && !process.env.ALLOWED_DOMAINS) console.log('WARNING: Google sign-in is on and ANY Google account can sign in. Set ALLOWED_EMAILS in agent/.env to limit it.')
     if (providers) console.log(`Transaction Reader: ${providers.reader.name} / ${providers.reader.model}${providers.reader.effort ? ' / effort ' + providers.reader.effort : ''}\nAnalysis agent:     ${providers.analyst.name} / ${providers.analyst.model}${providers.analyst.effort ? ' / effort ' + providers.analyst.effort : ''}`)
     else console.log(`No AI configured${setupError ? ' (' + setupError + ')' : ''}. Copy agent/.env.example to agent/.env. See agent/README.md`)
   })
