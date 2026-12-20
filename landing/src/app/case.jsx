@@ -224,6 +224,7 @@ function StepAnalysis({ id, result, run, failed, viewEvidence }) {
   const wc = a.explanation.trim().split(/\s+/).length
   return (
     <div className="analysis">
+      {result.engine === 'rules' && <div className="ap-banner ap-banner--bad"><b>Rule-based result, not the AI.</b> The Analysis agent could not give a valid answer, so this verdict comes from simple if/else checks on the numbers. <small className="muted">{result.ai_failure}</small></div>}
       <Card className="verdictcard" accent={VERDICTS[a.verdict]?.cls}>
         <div className="verdictcard__l"><span className="small muted">The AI agent’s verdict</span><VerdictChip v={a.verdict} big /></div>
         <div className="verdictcard__m"><h2>{a.headline}</h2></div>
@@ -273,7 +274,7 @@ function StepAnalysis({ id, result, run, failed, viewEvidence }) {
               {a.data_gaps?.length > 0 && <Card title="Data gaps"><ul className="crosses">{a.data_gaps.map((x, i) => <li key={i}>{x}</li>)}</ul></Card>}
             </div>
           )}
-          <Card title="Short explanation" tag={`${wc} of max 80 words`}><blockquote className="explain">“{a.explanation}”</blockquote><p className="small muted">Written by AI agent 2. The real name is hidden from the AI; every figure was checked against the data.</p></Card>
+          <Card title="Short explanation" tag={`${wc} of max 80 words`}><blockquote className="explain">“{a.explanation}”</blockquote><p className="small muted">Written by {result.engine === 'rules' ? 'simple rules (AI unavailable)' : 'AI agent 2'}. The real name is hidden from the AI; every figure was checked against the data.</p></Card>
         </div>
         <div className="col">
           <Card title="Safety checks on the answer" tag="Automatic" accent="green">
@@ -309,7 +310,7 @@ function StepReport({ id, result, run, failed }) {
   return (
     <div className="grid2 grid2--report">
       <Card className="report" accent={VERDICTS[a.verdict]?.cls}>
-        <header className="report__head"><div><h2>Loan monitoring report: {result.borrower.name} ({id})</h2><small className="muted">NBFC credit team · December 2026 · Written by AI agent 2 · Ready to print or file</small></div><VerdictChip v={a.verdict} big /></header>
+        <header className="report__head"><div><h2>Loan monitoring report: {result.borrower.name} ({id})</h2><small className="muted">NBFC credit team · December 2026 · Written by {result.engine === 'rules' ? 'simple rules (AI unavailable)' : 'AI agent 2'} · Ready to print or file</small></div><VerdictChip v={a.verdict} big /></header>
         <h4>1. In one line</h4><p className="lead">{a.headline}</p>
         <h4>2. What the AI assessed</h4><p>{a.explanation}</p>
         <ul className="plain">{a.key_signals.map((s, i) => <li key={i}><b>{s.signal}.</b> {s.detail}</li>)}</ul>

@@ -1,3 +1,4 @@
+import { patternProvider } from './patterns.js'
 // Pluggable language-model brain, with a separate model per role:
 //   reader   = Transaction Reader (labels bank lines)  -> Claude Haiku, low effort by default
 //   analyst  = Analysis agent (forms the verdict)       -> Claude Sonnet, medium effort by default
@@ -147,9 +148,13 @@ export function getProvider(env = process.env, role) {
   }
 }
 
+// READER=patterns (default except with Claude) labels bank lines with built-in patterns, so no AI call is needed.
+// READER=ai uses the AI model for that step (12 calls per borrower).
 export function getProviders(env = process.env) {
-  const reader = getProvider(env, 'reader')
-  return reader ? { reader, analyst: getProvider(env, 'analyst') } : null
+  const analyst = getProvider(env, 'analyst')
+  if (!analyst) return null
+  const mode = String(env.READER || (analyst.name === 'anthropic' || analyst.name === 'mock' ? 'ai' : 'patterns')).toLowerCase()
+  return { reader: mode === 'ai' ? getProvider(env, 'reader') : patternProvider(), analyst }
 }
 
 /* ---------- mock provider (tests and offline demo only; not an AI model) ---------- */

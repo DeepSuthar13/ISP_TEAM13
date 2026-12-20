@@ -61,7 +61,7 @@ export default function Borrowers() {
                       : b.analysis ? 'No notable signals' : <span className="muted">Not analysed yet</span>}
                     {r?.stage === 'error' && <span className="bad">{r.error}</span>}
                   </td>
-                  <td>{failed ? <span className="chip v-fail">AI failed</span> : <VerdictChip v={b.analysis?.verdict} />}{b.analysis?.mock && <small className="mock">mock</small>}</td>
+                  <td>{failed ? <span className="chip v-fail">AI failed</span> : <VerdictChip v={b.analysis?.verdict} />}{b.analysis?.mock && <small className="mock">mock</small>}{b.analysis?.engine === 'rules' && <small className="mock">rule-based · AI unavailable</small>}</td>
                   <td className={d ? 'decided' : 'muted'}>{d ? decisionText(d.choice) : 'Not decided'}</td>
                   <td className="act" onClick={(e) => e.stopPropagation()}>
                     {!b.analysis && !working && canRun && <button className="btn btn--ghost btn--sm" onClick={() => run(b.id)}>Analyse</button>}

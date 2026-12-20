@@ -50,7 +50,7 @@ export const server = http.createServer(async (req, res) => {
       return send(res, 200, listBorrowers().map((b) => {
         const r = cached(b.id)
         const d = ds.filter((x) => x.borrower_id === b.id).pop()
-        return { ...b, analysis: r && { status: r.status, verdict: r.agent?.verdict ?? null, confidence: r.agent?.confidence ?? null, signals: (r.agent?.key_signals || []).map((s) => s.signal), headline: r.agent?.headline ?? null, mock: !!r.notice }, decision: d || null }
+        return { ...b, analysis: r && { status: r.status, engine: r.engine ?? null, verdict: r.agent?.verdict ?? null, confidence: r.agent?.confidence ?? null, signals: (r.agent?.key_signals || []).map((s) => s.signal), headline: r.agent?.headline ?? null, mock: !!r.notice }, decision: d || null }
       }))
     }
 

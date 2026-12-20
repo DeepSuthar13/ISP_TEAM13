@@ -5,11 +5,11 @@ Two AI agents plus a small server for the LoanGuard console.
 | Step | Who | What it does |
 |---|---|---|
 | Facts | **code** | Adds up GST sales, bank credits, balances, bounced EMIs, CIBIL. Only counting, no judging. |
-| 1. Transaction Reader | **Claude Haiku** (`claude-haiku-5-5`) | Labels every bank line (customer payment, cash, owner's own money, EMI, tax, supplier...). One call per month. |
+| 1. Transaction Reader | **built-in patterns** by default (**Claude Haiku** `claude-haiku-5-5` with `READER=ai`, the default with a Claude key) | Labels every bank line (customer payment, cash, owner's own money, EMI, tax, supplier...). Patterns need no AI call, so free tiers are not overloaded; AI mode is 12 calls per borrower. |
 | 2. Analysis agent | **Claude Sonnet** (`claude-sonnet-5-5`, effort `medium`) | Looks at the whole case and gives a verdict: `safe`, `suspicious`, `concerning` or `insufficient data`, with reasons and evidence IDs. |
 | Decide | **a person** | The analyst chooses dismiss / watch-list / call / escalate / limit change, with a note. |
 
-**There are no thresholds and no rule check.** The analysis agent decides on its own. It only *assesses*: it never says "call the borrower" or "reduce the limit". Safety checks reject any answer that quotes a number not in the data, cites a missing evidence ID, advises an action or says "fraud"; one retry, then the answer is thrown away and the screen says so.
+**The analysis agent decides on its own** (optional guideline hints with `GUIDELINES=on`). It only *assesses*: it never says "call the borrower" or "reduce the limit". Safety checks reject any answer that quotes a number not in the data, cites a missing evidence ID, advises an action or says "fraud"; one retry, then the answer is thrown away. The screen then shows a **rule-based result**, clearly labelled "AI unavailable" (simple if/else on the numbers, `src/fallback.js`), and keeps the AI's failure reason.
 The data's answer sheet (`data/answer_key.json`) is never sent to the agents. Only `npm run score` reads it, to compare.
 
 ## Run on Windows
@@ -70,3 +70,7 @@ python scripts/xlsx_to_json.py data/LoanGuard_mock_data.xlsx   # rebuild data/mo
 - The live Claude call could not be tested while building (no key in the build environment). It is tested against a fake local server for the exact request shape (model, `output_config.effort`, no `temperature`), retries and failures. Run one real borrower first.
 - Sonnet 5.5 rejects non-default `temperature`, so none is sent. Medium effort is set with `output_config.effort`.
 - The mock data is fictional.
+
+## Free AI keys that work with this
+
+One AI call per borrower (the analysis) is all that is needed with the default pattern Reader: `LLM_PROVIDER=gemini` or `groq` (see `.env.example`; use `node scripts/models.mjs` to list the model names your key can use). If the AI is busy or fails, you still get a labelled rule-based result.

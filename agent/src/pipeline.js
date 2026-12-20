@@ -1,6 +1,8 @@
 import { DATA, getBorrower, listBorrowerIds, PERIOD } from './data.js'
 import { computeFacts, buildEvidence, LABELS } from './features.js'
 import { readTransactions } from './reader.js'
+import { readByPatterns } from './patterns.js'
+import { ruleAssessment } from './fallback.js'
 import { guidelineChecks, guidelinesOn } from './guidelines.js'
 import { buildCaseFile, analyse, citableIds } from './analyst.js'
 
@@ -51,7 +53,7 @@ export async function runAnalysis(id, providers, { data = DATA, onProgress = () 
   if (reader.name === 'mock') result.notice = 'Mock provider: offline demo mode. These are not real AI results.'
 
   onProgress({ stage: 'reader', done: 0, total: 12 })
-  const read = await readTransactions(reader, b, trace, onProgress)
+  const read = reader.name === 'patterns' ? readByPatterns(b, onProgress) : await readTransactions(reader, b, trace, onProgress)
   if (!read.ok) return { ...result, status: 'analysis_failed', failed_agent: 1, reason: `The Transaction Reader could not label ${read.month}'s bank lines after 2 attempts: ${read.errors.join('; ')}`, trace, usage: usage(), duration_ms: Date.now() - t0 }
 
   const facts = computeFacts(b, read.labels)
@@ -67,8 +69,14 @@ export async function runAnalysis(id, providers, { data = DATA, onProgress = () 
 
   onProgress({ stage: 'analyst' })
   const caseFile = buildCaseFile(b, facts, evidence)
-  const out = await analyse(analyst, caseFile, citableIds(facts, evidence), trace)
-  if (!out.ok) return { ...result, status: 'analysis_failed', failed_agent: 2, reason: `The Analysis agent broke the safety rules twice: ${out.errors.join('; ')}`, trace, usage: usage(), duration_ms: Date.now() - t0 }
+  let out
+  try { out = await analyse(analyst, caseFile, citableIds(facts, evidence), trace) }
+  catch (e) { out = { ok: false, errors: [e.message] } }
+  if (!out.ok) {
+    // The AI could not give a valid answer: show the rule-based assessment, clearly labelled, and keep the reason.
+    const agent = ruleAssessment(facts, evidence)
+    return { ...result, status: 'ok', engine: 'rules', ai_failure: `The Analysis agent could not give a valid answer: ${out.errors.join('; ')}`, agent, safety: { attempts: 0, warnings: [] }, trace, usage: usage(), duration_ms: Date.now() - t0 }
+  }
 
-  return { ...result, status: 'ok', agent: out.analysis, safety: { attempts: out.attempts, warnings: out.warnings }, trace, usage: usage(), duration_ms: Date.now() - t0 }
+  return { ...result, status: 'ok', engine: 'ai', agent: out.analysis, safety: { attempts: out.attempts, warnings: out.warnings }, trace, usage: usage(), duration_ms: Date.now() - t0 }
 }
