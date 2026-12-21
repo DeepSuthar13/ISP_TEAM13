@@ -1,7 +1,7 @@
 /* Motion and depth polish, layered over the light theme. Everything here is decorative and switched off for reduced motion. */
 .floaters { position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; }
 .fcoin { position: absolute; filter: drop-shadow(0 14px 14px rgba(120, 80, 10, 0.28)); opacity: 0.85; }
-.seal { position: absolute; color: #0b2a4a; opacity: 0.1; pointer-events: none; }
+.seal { position: absolute; color: #0b2a4a; opacity: 0.16; pointer-events: none; }
 .final { position: relative; overflow: hidden; isolation: isolate; }
 .final > * { position: relative; z-index: 1; }
 .final .seal { z-index: 0; left: 0; right: 0; margin: auto; top: 50%; transform: translateY(-50%); width: min(520px, 90vw); height: auto; opacity: 0.07; }

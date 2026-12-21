@@ -6,13 +6,35 @@ import { drawRupee } from '../brand/rupee.js'
    an oval portrait medallion) used on the mascots' bodies, and small label cards for the explainer.
    They are LoanGuard "sample notes": original artwork, not a copy of any real note. */
 
+/* The portrait: a public-domain photograph of Mahatma Gandhi (Elliott & Fry, London, 1931, via Wikimedia Commons; see
+   public/CREDITS.md). It loads in the background; until it arrives the notes show the line drawing, then repaint. */
+let photo = null
+const repaint = []
+if (typeof Image !== 'undefined') {
+  const img = new Image()
+  img.onload = () => { photo = img; repaint.splice(0).forEach((f) => f()) }
+  img.src = import.meta.env.BASE_URL + 'gandhi-1931.jpg'
+}
+
 const cache = new Map()
 const make = (key, w, h, draw, repeat) => {
   if (cache.has(key)) return cache.get(key)
   const c = document.createElement('canvas'); c.width = w; c.height = h
-  draw(c.getContext('2d'), w, h)
+  const g = c.getContext('2d')
+  draw(g, w, h)
   const t = new THREE.CanvasTexture(c); t.anisotropy = 8; t.colorSpace = THREE.SRGBColorSpace
+  if (!photo) repaint.push(() => { g.clearRect(0, 0, w, h); draw(g, w, h); t.needsUpdate = true })
   cache.set(key, t); return t
+}
+
+// The photograph, toned like an engraving in the note's ink colour, centred where the line drawing would sit.
+function drawPhoto(g, cx, cy, width, ink) {
+  const pw = width * 1.06, ph = pw * (photo.height / photo.width)
+  g.save()
+  g.drawImage(photo, cx - pw / 2, cy - 22 - ph / 2, pw, ph)
+  g.globalCompositeOperation = 'multiply'; g.globalAlpha = 0.28; g.fillStyle = ink
+  g.fillRect(cx - pw / 2, cy - 22 - ph / 2, pw, ph)
+  g.restore()
 }
 
 export const PALETTES = {
@@ -23,6 +45,7 @@ export const PALETTES = {
 
 // Draws the engraved portrait (line art from brand/portrait.js) inside an oval.
 export function drawPortrait(g, cx, cy, width, ink, paper = 'rgba(255,255,255,0.55)') {
+  if (photo) return drawPhoto(g, cx, cy, width, ink)
   const k = width / 200
   g.save()
   g.translate(cx - 100 * k, cy - 120 * k); g.scale(k, k)
