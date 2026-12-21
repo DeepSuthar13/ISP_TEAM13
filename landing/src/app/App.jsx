@@ -1,5 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
+import Logo from '../brand/Logo.jsx'
 import { usePointerInput } from '../tree/ui.jsx'
 import { Ctx, go } from './ctx.js'
 import { api, analyze, session } from './api.js'
@@ -117,7 +118,7 @@ export default function App() {
       <Stage calm={chrome} />
       {chrome && (
         <header className="ap-nav" data-ui>
-          <a className="brand" href="#/borrowers"><span className="brand__mark">L</span>LoanGuard</a>
+          <a className="brand" href="#/borrowers"><Logo size={34} /></a>
           <nav>
             {role === 'platform' ? <a className={page === 'platform' ? 'on' : ''} href="#/platform">NBFC requests</a> : <>
               <a className={page === 'borrowers' ? 'on' : ''} href="#/borrowers">Borrowers</a>

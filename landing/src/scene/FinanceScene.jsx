@@ -3,6 +3,8 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { Environment, Lightformer, RoundedBox } from '@react-three/drei'
 import * as THREE from 'three'
 import { store } from '../tree/store.js'
+import Mascot from '../mascot/Mascot.jsx'
+import Rupee3D from '../mascot/Rupee3D.jsx'
 
 /* A light, finance-themed 3D scene: gold coins, a rising bar chart with a trend arrow, a shield,
    orbit rings and soft floating bubbles. Reacts to the pointer, to scrolling and to clicks. */
@@ -96,7 +98,7 @@ function Shield({ kick }) {
     ref.current.position.y = 0.9 + (reduce ? 0 : Math.sin(t * 0.8) * 0.15)
   })
   return (
-    <group ref={ref} position={[-2.5, 0.9, 1]} scale={0.8}>
+    <group ref={ref} position={[-3.0, 1.5, 0.6]} scale={0.7}>
       <mesh><extrudeGeometry args={[shape, { depth: 0.28, bevelEnabled: true, bevelThickness: 0.07, bevelSize: 0.07, bevelSegments: 5, curveSegments: 24 }]} />
         <meshPhysicalMaterial color={C.emerald} metalness={0.25} roughness={0.18} clearcoat={1} clearcoatRoughness={0.1} /></mesh>
       <mesh position={[0, 0, 0.4]}><extrudeGeometry args={[check, { depth: 0.08, bevelEnabled: true, bevelThickness: 0.02, bevelSize: 0.02, bevelSegments: 2 }]} />
@@ -123,13 +125,13 @@ function Rings() {
 }
 
 function Bubbles({ count = 22 }) {
-  const items = useMemo(() => { const r = rand(7); return Array.from({ length: count }, () => ({ p: [(r() - 0.5) * 17, (r() - 0.5) * 9, -r() * 6 - 0.5], s: 0.12 + r() * 0.42, c: [C.sky, C.mint, C.lilac, C.peach, C.gold][Math.floor(r() * 5)], sp: 0.2 + r() * 0.5, ph: r() * 6 })) }, [count])
+  const items = useMemo(() => { const r = rand(7); return Array.from({ length: count }, () => ({ p: [1 + r() * 11, (r() - 0.5) * 9, -r() * 6 - 0.5], s: 0.1 + r() * 0.34, c: [C.sky, C.mint, C.lilac, C.peach, C.gold][Math.floor(r() * 5)], sp: 0.2 + r() * 0.5, ph: r() * 6 })) }, [count])
   const refs = useRef([])
   useFrame((st) => { const t = st.clock.elapsedTime; items.forEach((b, i) => { const m = refs.current[i]; if (m && !reduce) { m.position.y = b.p[1] + Math.sin(t * b.sp + b.ph) * 0.5; m.position.x = b.p[0] + Math.cos(t * b.sp * 0.7 + b.ph) * 0.25 } }) })
   return items.map((b, i) => (
     <mesh key={i} ref={(r) => (refs.current[i] = r)} position={b.p} scale={b.s}>
       <sphereGeometry args={[1, 28, 28]} />
-      <meshPhysicalMaterial color={b.c} roughness={0.12} metalness={0.05} clearcoat={1} transparent opacity={0.8} />
+      <meshPhysicalMaterial color={b.c} roughness={0.12} metalness={0.05} clearcoat={1} transparent opacity={0.6} />
     </mesh>
   ))
 }
@@ -146,13 +148,30 @@ function Sparks({ n = 140 }) {
   )
 }
 
+function Cast({ variant }) {
+  const guide = useRef({ wave: 0, talk: 0 }).current, analyst = useRef({ point: 0 }).current
+  useFrame((st) => {
+    const t = st.clock.elapsedTime
+    guide.wave = (t % 9) < 2.6 ? 1 : 0          // waves hello every few seconds
+    analyst.point = (t % 12) > 6 && (t % 12) < 9 ? 1 : 0
+  })
+  return (
+    <group>
+      <Mascot palette="teal" controls={guide} follow position={[0.15, -0.95, 1.7]} scale={0.78} />
+      <Mascot palette="saffron" accessory="magnifier" controls={analyst} follow position={[-2.2, -1.25, 1.2]} rotation={[0, 0.3, 0]} scale={0.56} phase={1.7} />
+      <Rupee3D position={[-0.25, 2.5, 0.3]} scale={0.95} />
+      <Rupee3D position={[3.1, 2.2, -0.6]} scale={0.5} color="#e7a21e" phase={2} />
+    </group>
+  )
+}
+
 function World({ variant }) {
   const group = useRef()
   const { viewport, size } = useThree()
   const kick = useRef({ angle: 0, v: 0, pulse: 0, last: 0 }).current
   const coins = useMemo(() => {
     const r = rand(11)
-    const base = [[-0.2, 2.6, 0.8, 0.9], [2.2, 1.5, 1.2, 0.7], [-3.4, -0.6, 0.4, 0.55], [3.4, -0.4, 0.2, 0.6], [0.9, 3.4, -0.4, 0.45], [-1.6, 2.0, -1.2, 0.5]]
+    const base = [[-1.5, 3.1, 0.8, 0.7], [2.2, 1.0, 0.2, 0.55], [-3.4, -0.6, 0.4, 0.55], [3.4, -0.4, 0.2, 0.6], [0.9, 3.4, -0.4, 0.45], [-1.6, 2.0, -1.2, 0.5]]
     return base.map(([x, y, z, rr]) => ({ p: [x, y, z], r: rr, spin: 0.5 + r() * 0.9, bob: 0.6 + r() * 0.6, phase: r() * 6 }))
   }, [])
   useFrame((st, dt) => {
@@ -179,6 +198,7 @@ function World({ variant }) {
         <Bars kick={kick} />
         <Shield kick={kick} />
         <Coins spec={coins} kick={kick} />
+        {variant !== 'app' && <Cast variant={variant} />}
       </group>
     </>
   )

@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { useRef } from 'react'
 import { motion, useScroll, useTransform, useSpring } from 'framer-motion'
+import Logo from '../brand/Logo.jsx'
 import { Cursor, Magnetic, Tilt, usePointerInput, useLetterField } from './ui.jsx'
 
 const FinanceScene = lazy(() => import('../scene/FinanceScene.jsx'))
@@ -77,8 +78,7 @@ export default function TreePage() {
 
       <motion.header className="nav" {...rise(0.1)}>
         <a className="brand" href="#top" aria-label="LoanGuard home">
-          <span className="brand__mark">L</span>
-          <span>LoanGuard</span>
+          <Logo size={42} tag />
         </a>
         <nav className="nav__links" aria-label="Primary">
           <a href="#how">How it works</a>

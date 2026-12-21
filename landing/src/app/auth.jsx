@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { motion } from 'framer-motion'
 import { api } from './api.js'
+import Logo from '../brand/Logo.jsx'
 
 const ease = [0.16, 1, 0.3, 1]
 
@@ -37,7 +38,7 @@ export function SignIn({ onSignIn, googleClientId, demoLogin }) {
   return (
     <div className="signin">
       <motion.section className="signin__left" initial={{ opacity: 0, x: -30 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 1, ease }}>
-        <a className="brand" href="./index.html"><span className="brand__mark">L</span>LoanGuard</a>
+        <a className="brand" href="./index.html"><Logo size={40} tag /></a>
         <h1>See small-business loan risk <em>before it becomes a missed payment.</em></h1>
         <p>LoanGuard reads each borrower’s GST returns, bank statements and credit record every month, and shows you who needs attention first, with the evidence behind it.</p>
         <ul>
@@ -92,7 +93,7 @@ export function RequestAccess() {
   const inp = (x) => <label key={x.k}>{x.label}<input required={!x.optional} placeholder={x.ph} value={f[x.k] || ''} onChange={set(x.k)} {...(x.props || {})} /></label>
   return (
     <div className="access">
-      <header className="access__top"><a className="brand" href="./index.html"><span className="brand__mark">L</span>LoanGuard</a><a href="#/signin">← Back to sign in</a></header>
+      <header className="access__top"><a className="brand" href="./index.html"><Logo size={40} tag /></a><a href="#/signin">← Back to sign in</a></header>
       <div className="access__grid">
         {sent ? (
           <div className="ap-card">
