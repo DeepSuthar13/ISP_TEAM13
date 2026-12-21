@@ -11,6 +11,7 @@ export const store = {
   taps: [], // recent clicks: { id, x, y } in ndc
   tapId: 0,
   flash: 0, // 1 right after a click, decays: drives the RGB-split flash
+  launch: { phase: 'ask', start: 0 }, // home-page rocket: ask | go | gone | land (start = performance.now() in ms)
 }
 
 export function pushTap(x, y) {

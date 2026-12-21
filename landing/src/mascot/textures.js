@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { PORTRAIT } from '../brand/portrait.js'
+import { drawRupee } from '../brand/rupee.js'
 
 /* Procedural textures, drawn once on a canvas: a banknote-style face (guilloche lines, security thread, a 24-spoke wheel,
    an oval portrait medallion) used on the mascots' bodies, and small label cards for the explainer.
@@ -29,7 +30,7 @@ export function drawPortrait(g, cx, cy, width, ink, paper = 'rgba(255,255,255,0.
   g.strokeStyle = ink; g.lineWidth = 2.1
   g.fillStyle = paper
   const head = new Path2D(PORTRAIT.lines[0]); g.fill(head)
-  const shawl = new Path2D('M34 240L34 208Q58 182 82 174L118 174Q142 182 166 208L166 240Z'); g.fill(shawl)
+  g.fill(new Path2D(PORTRAIT.shawl))
   g.globalAlpha = 0.9
   for (const d of PORTRAIT.lines) g.stroke(new Path2D(d))
   g.globalAlpha = 0.55; g.lineWidth = 1.1
@@ -84,14 +85,47 @@ export const noteTexture = (name = 'teal') => make('note-' + name, 512, 768, (g,
   g.lineWidth = 1.4; g.beginPath(); g.ellipse(w / 2 + 14, 352, 164, 210, 0, 0, 7); g.stroke()
   // denominations and text
   g.fillStyle = P.deep; g.textAlign = 'left'; g.textBaseline = 'alphabetic'
-  g.font = '700 74px Georgia, "Times New Roman", serif'; g.fillText('₹', 52, 124)
+  drawRupee(g, 82, 100, 74, P.deep, 11)
   g.font = '700 22px Georgia, serif'; g.fillText('LOANGUARD', 128, 70)
-  g.font = '600 13px Georgia, serif'; g.globalAlpha = 0.8; g.fillText('SAMPLE NOTE · NOT LEGAL TENDER', 128, 92); g.globalAlpha = 1
-  g.textAlign = 'right'; g.font = '700 56px Georgia, serif'; g.fillText('₹', w - 52, h - 56)
+  g.font = '600 13px Georgia, serif'; g.globalAlpha = 0.8; g.fillText('TRUST NOTE · NOT LEGAL TENDER', 128, 92); g.globalAlpha = 1
+  drawRupee(g, w - 80, h - 70, 56, P.deep, 11); g.textAlign = 'right'
   g.font = '700 15px "Courier New", monospace'; g.fillText('1G 000013', w - 52, h - 96)
   wheel(g, 76, h - 90, 34, P.ink)
   // little gold seal
-  g.fillStyle = P.accent; g.beginPath(); g.arc(w - 74, 84, 22, 0, 7); g.fill(); g.strokeStyle = P.deep; g.lineWidth = 2; g.stroke(); g.fillStyle = P.deep; g.textAlign = 'center'; g.font = '700 22px Georgia'; g.fillText('₹', w - 74, 93)
+  g.fillStyle = P.accent; g.beginPath(); g.arc(w - 74, 84, 22, 0, 7); g.fill(); g.strokeStyle = P.deep; g.lineWidth = 2; g.stroke(); drawRupee(g, w - 74, 86, 28, P.deep, 11)
+})
+
+// A large landscape note for the hero: the portrait is the hero of it (1024 x 480).
+export const bigNoteTexture = () => make('bignote', 1024, 480, (g, w, h) => {
+  const bg = g.createLinearGradient(0, 0, w, h); bg.addColorStop(0, '#f2fbf6'); bg.addColorStop(0.55, '#d7f1e6'); bg.addColorStop(1, '#f9e7c4')
+  g.fillStyle = bg; g.fillRect(0, 0, w, h)
+  waves(g, w, 18, 6, '#0b6e62', 0.3, 10, 4); waves(g, w, h - 60, 6, '#0b6e62', 0.3, 10, 4)
+  rosette(g, 300, h / 2, 170, '#0b6e62', 0.28); rosette(g, 860, h / 2, 120, '#b45a0a', 0.22)
+  g.strokeStyle = '#0b6e62'; g.lineWidth = 6; g.strokeRect(14, 14, w - 28, h - 28); g.lineWidth = 1.6; g.strokeRect(26, 26, w - 52, h - 52)
+  // security thread
+  g.fillStyle = 'rgba(255,255,255,0.75)'; g.fillRect(470, 26, 14, h - 52)
+  g.fillStyle = '#0b3d4a'; for (let y = 40; y < h - 40; y += 28) g.fillRect(473, y, 8, 14)
+  // portrait window
+  const cx = 690, cy = 240
+  g.save(); g.beginPath(); g.ellipse(cx, cy, 150, 190, 0, 0, 7); g.clip()
+  const m = g.createRadialGradient(cx, cy - 30, 20, cx, cy, 210); m.addColorStop(0, '#ffffff'); m.addColorStop(1, 'rgba(255,255,255,0.35)')
+  g.fillStyle = m; g.fillRect(0, 0, w, h)
+  drawPortrait(g, cx, cy + 24, 300, '#173a35', 'rgba(255,255,255,0.65)')
+  g.restore()
+  g.strokeStyle = '#0b6e62'; g.lineWidth = 7; g.beginPath(); g.ellipse(cx, cy, 154, 194, 0, 0, 7); g.stroke()
+  g.lineWidth = 1.5; g.beginPath(); g.ellipse(cx, cy, 166, 206, 0, 0, 7); g.stroke()
+  // left side: rupee sign, name in English and Hindi
+  drawRupee(g, 150, 140, 150, '#0b3d4a', 11)
+  g.fillStyle = '#0b3d4a'; g.textBaseline = 'alphabetic'; g.textAlign = 'left'
+  g.font = '700 44px Georgia, "Times New Roman", serif'; g.fillText('LOANGUARD', 64, 290)
+  g.font = '600 34px "Nirmala UI", "Noto Sans Devanagari", "Mangal", sans-serif'; g.fillText('लोनगार्ड · भरोसा', 64, 336)
+  g.font = '600 16px Georgia, serif'; g.globalAlpha = 0.75; g.fillText('TRUST NOTE · NOT LEGAL TENDER', 64, 372); g.globalAlpha = 1
+  g.font = '700 22px "Courier New", monospace'; g.fillText('1G 000013', 64, 420)
+  wheel(g, 400, 380, 44, '#0b6e62')
+  // right edge: gold seal with a rupee
+  g.fillStyle = '#f5b83d'; g.beginPath(); g.arc(930, 110, 46, 0, 7); g.fill(); g.strokeStyle = '#7a4a06'; g.lineWidth = 3; g.stroke()
+  drawRupee(g, 930, 112, 54, '#7a4a06', 11)
+  drawRupee(g, 930, 380, 90, '#0b3d4a', 11)
 })
 
 export const noteBack = (name = 'teal') => make('noteback-' + name, 256, 384, (g, w, h) => {

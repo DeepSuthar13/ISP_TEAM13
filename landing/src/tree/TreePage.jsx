@@ -3,6 +3,8 @@ import { useRef } from 'react'
 import { motion, useScroll, useTransform, useSpring } from 'framer-motion'
 import Logo from '../brand/Logo.jsx'
 import { PortraitSeal, Floaters } from '../brand/Flourish.jsx'
+import Launch from './Launch.jsx'
+import { Head, fly, stagger, item, useScrollLean, RupeeRail, ScrollBuddy } from './scrollfx.jsx'
 import Explainer from '../explainer/Explainer.jsx'
 import { Cursor, Magnetic, Tilt, usePointerInput, useLetterField } from './ui.jsx'
 
@@ -68,10 +70,14 @@ export default function TreePage() {
   const { scrollY, scrollYProgress } = useScroll()
   const stageOpacity = useTransform(scrollY, [0, 600], [1, 0.16])
   const bar = useSpring(scrollYProgress, { stiffness: 120, damping: 24 })
+  const lean = useScrollLean()
+  const sealSpin = useTransform(scrollYProgress, [0.6, 1], [-40, 0])
 
   return (
     <>
       <Cursor />
+      <RupeeRail />
+      <ScrollBuddy />
       <motion.div className="progress" style={{ scaleX: bar }} />
       <motion.div className="stage" aria-hidden="true" style={{ opacity: stageOpacity }}>
         <div className="stage__bg" />
@@ -128,23 +134,21 @@ export default function TreePage() {
             <span className="hint--coarse">Tap anywhere to spin the coins and pulse the chart</span>
           </motion.p>
           <motion.div className="scrollhint" {...rise(2)} aria-hidden="true"><span /></motion.div>
+          {webgl && <Launch />}
         </section>
 
-        <div className="marquee" aria-hidden="true">
+        <motion.div className="marquee" aria-hidden="true" style={{ skewX: lean }}>
           <div className="marquee__track">
             {[...SIGNALS, ...SIGNALS].map((t, i) => (<span key={i}><i />{t}</span>))}
           </div>
-        </div>
+        </motion.div>
 
         <section className="section" id="how">
-          <motion.div className="section__head" {...inView()}>
-            <p className="eyebrow">How it works</p>
-            <h2 className="h2">From raw filings to a decision, in four steps</h2>
-          </motion.div>
+          <Head eyebrow="How it works" title="From raw filings to a decision, in four steps" />
           <Explainer />
           <div className="steps">
             {STEPS.map((s, i) => (
-              <Tilt className="card" key={s.n} {...inView(i * 0.08)}>
+              <Tilt className="card" key={s.n} {...fly('rise', i)}>
                 <span className="card__n">{s.n}</span>
                 <h3>{s.t}</h3>
                 <p>{s.d}</p>
@@ -154,60 +158,48 @@ export default function TreePage() {
         </section>
 
         <section className="section" id="verdicts">
-          <motion.div className="section__head" {...inView()}>
-            <p className="eyebrow">Verdicts</p>
-            <h2 className="h2">LoanGuard assesses. You decide.</h2>
-            <p className="sub">Four plain ratings tell you where to look first. LoanGuard only says how worrying a borrower looks, and never recommends calling, restricting or reporting anyone.</p>
-          </motion.div>
+          <Head eyebrow="Verdicts" title="LoanGuard assesses. You decide." sub="Four plain ratings tell you where to look first. LoanGuard only says how worrying a borrower looks, and never recommends calling, restricting or reporting anyone." />
           <div className="verdicts">
             {VERDICTS.map((v, i) => (
-              <Tilt className="verdict" key={v.k} max={12} {...inView(i * 0.07)}>
+              <Tilt className="verdict" key={v.k} max={12} {...fly('fan', i, 4)}>
                 <span className={'chip ' + v.c}>{v.k}</span>
                 <p>{v.d}</p>
               </Tilt>
             ))}
           </div>
-          <motion.div className="principles" {...inView(0.1)}>
-            <div><b>Numbers you can trace</b><span>Every figure is calculated from the original GST return, bank entry or credit record, and linked to it.</span></div>
-            <div><b>Clear ratings</b><span>One of four ratings, with reasons tied to evidence.</span></div>
-            <div><b>People act</b><span>LoanGuard never calls a borrower, changes a loan or reports to RBI by itself.</span></div>
+          <motion.div className="principles" {...stagger}>
+            <motion.div variants={item}><b>Numbers you can trace</b><span>Every figure is calculated from the original GST return, bank entry or credit record, and linked to it.</span></motion.div>
+            <motion.div variants={item}><b>Clear ratings</b><span>One of four ratings, with reasons tied to evidence.</span></motion.div>
+            <motion.div variants={item}><b>People act</b><span>LoanGuard never calls a borrower, changes a loan or reports to RBI by itself.</span></motion.div>
           </motion.div>
         </section>
 
         <section className="section" id="example">
-          <motion.div className="section__head" {...inView()}>
-            <p className="eyebrow">An example</p>
-            <h2 className="h2">A steel fabricator, December check</h2>
-            <p className="sub">An illustration of what the console shows for a borrower with a ₹xxxx loan. The figures here are placeholders.</p>
-          </motion.div>
-          <motion.div className="example" {...inView(0.1)}>
-            <div className="example__stats">
-              <div><span>GSTR-3B below GSTR-1, last 3 months</span><b className="warn">xxxx</b></div>
-              <div><span>Instalments returned, last 3 months</span><b className="warn">xxxx</b></div>
-              <div><span>Credit score, 12 months</span><b className="warn">xxxx → xxxx</b></div>
-              <div><span>Bank balance</span><b className="warn">₹xxxx → ₹xxxx</b></div>
-              <div><span>Enquiries, last 6 months</span><b>xxxx</b></div>
-              <div><span>Rating</span><b><span className="chip v-concern">concerning</span></b></div>
-            </div>
-            <blockquote>
+          <Head eyebrow="An example" title="A steel fabricator, December check" sub="An illustration of what the console shows for a borrower with a ₹xxxx loan. The figures here are placeholders." />
+          <div className="example">
+            <motion.div className="example__stats" {...stagger}>
+              <motion.div variants={item}><span>GSTR-3B below GSTR-1, last 3 months</span><b className="warn">xxxx</b></motion.div>
+              <motion.div variants={item}><span>Instalments returned, last 3 months</span><b className="warn">xxxx</b></motion.div>
+              <motion.div variants={item}><span>Credit score, 12 months</span><b className="warn">xxxx → xxxx</b></motion.div>
+              <motion.div variants={item}><span>Bank balance</span><b className="warn">₹xxxx → ₹xxxx</b></motion.div>
+              <motion.div variants={item}><span>Enquiries, last 6 months</span><b>xxxx</b></motion.div>
+              <motion.div variants={item}><span>Rating</span><b><span className="chip v-concern">concerning</span></b></motion.div>
+            </motion.div>
+            <motion.blockquote {...fly('right')}>
               Instalments bounced month after month, the balance has nearly run out and the credit score is sliding. LoanGuard puts this borrower at the top of the list, with the evidence one click away.
               <cite>For illustration only. In the console, ratings come from the live assessment.</cite>
-            </blockquote>
-          </motion.div>
+            </motion.blockquote>
+          </div>
         </section>
 
         <section className="section" id="responsibility">
-          <motion.div className="section__head" {...inView()}>
-            <p className="eyebrow">Responsibility</p>
-            <h2 className="h2">Who is responsible for what</h2>
-            <p className="sub">LoanGuard runs after a loan is given and helps officers see where to look first. A person always decides.</p>
-          </motion.div>
+          <Head eyebrow="Responsibility" title="Who is responsible for what" sub="LoanGuard runs after a loan is given and helps officers see where to look first. A person always decides." />
           <div className="resp-about">
-            <Tilt className="card resp-about__yes" max={6} {...inView(0.05)}>
+            <Tilt className="card resp-about__yes" max={6} {...fly('left')}>
               <h3>We are responsible for</h3>
               <ul>{WE.map((t) => <li key={t}>{t}</li>)}</ul>
             </Tilt>
-            <Tilt className="card resp-about__no" max={6} {...inView(0.12)}>
+            <Tilt className="card resp-about__no" max={6} {...fly('right', 1)}>
               <h3>We are not responsible for</h3>
               <ul>{NOT.map((t) => <li key={t}>{t}</li>)}</ul>
             </Tilt>
@@ -215,7 +207,7 @@ export default function TreePage() {
         </section>
 
         <section className="section final" id="demo">
-          <PortraitSeal />
+          <PortraitSeal style={{ rotate: sealSpin }} />
           <motion.div {...inView()}>
             <h2 className="h2">See every loan before it becomes a problem.</h2>
             <p className="sub">Built for risk teams at banks and NBFCs that need an early-warning system for small business loans.</p>
