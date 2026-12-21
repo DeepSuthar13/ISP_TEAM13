@@ -1,12 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { motion } from 'framer-motion'
-import { go } from './ctx.js'
+import { api } from './api.js'
 
 const ease = [0.16, 1, 0.3, 1]
-const nameFrom = (email) => {
-  const n = (email.split('@')[0] || '').replace(/[._-]+/g, ' ').trim()
-  return n ? n.replace(/\b\w/g, (c) => c.toUpperCase()) : 'Priya S.'
-}
 
 function useGoogleButton(clientId, onCredential, ref) {
   useEffect(() => {
@@ -27,23 +23,17 @@ function useGoogleButton(clientId, onCredential, ref) {
   }, [clientId])
 }
 
-export function SignIn({ onSignIn, googleClientId }) {
+export function SignIn({ onSignIn, googleClientId, demoLogin }) {
   const [email, setEmail] = useState('')
-  const [pw, setPw] = useState('')
   const [err, setErr] = useState(null)
   const [busy, setBusy] = useState(false)
-  const [mail, setMail] = useState(false)
   const gref = useRef(null)
-  useGoogleButton(googleClientId, async (credential) => {
+  const attempt = async (fn) => {
     setBusy(true); setErr(null)
-    try {
-      const r = await fetch('/api/auth/google', { method: 'POST', body: JSON.stringify({ credential }) })
-      const j = await r.json()
-      if (!r.ok) throw new Error(j.error || 'Google sign-in failed')
-      onSignIn(j)
-    } catch (e) { setErr(e.message) }
+    try { onSignIn(await fn()) } catch (e) { setErr({ text: e.message, code: e.code }) }
     setBusy(false)
-  }, gref)
+  }
+  useGoogleButton(googleClientId, (credential) => attempt(() => api.google(credential)), gref)
   return (
     <div className="signin">
       <motion.section className="signin__left" initial={{ opacity: 0, x: -30 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 1, ease }}>
@@ -58,24 +48,24 @@ export function SignIn({ onSignIn, googleClientId }) {
       </motion.section>
       <motion.section className="signin__right" initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 1, delay: 0.15, ease }}>
         <div className="ap-card signin__form">
-          <h2>Welcome back</h2>
-          <p className="muted">Sign in to your credit team workspace.</p>
+          <h2>Sign in</h2>
+          <p className="muted">For officials of NBFCs approved on LoanGuard.</p>
           {googleClientId
             ? <div className="gwrap" ref={gref} />
             : <button type="button" className="gbtn" disabled title="Google sign-in is switched on by the administrator"><GoogleG />Continue with Google</button>}
           {!googleClientId && <p className="muted small center" style={{ marginTop: 8 }}>Google sign-in has not been switched on for this server yet.</p>}
-          {err && <div className="note note--bad">{err}</div>}
-          {busy && <p className="muted small center">Checking with Google…</p>}
-          <div className="or">or</div>
-          {!mail ? <button type="button" className="btn btn--ghost btn--block" style={{ marginTop: 14, justifyContent: 'center' }} onClick={() => setMail(true)}>Continue with email</button> : (
-            <form onSubmit={(e) => { e.preventDefault(); onSignIn({ name: nameFrom(email), role: 'Analyst', email, via: 'demo' }) }}>
-              <label>Work email<input type="email" required placeholder="priya@yournbfc.example" value={email} onChange={(e) => setEmail(e.target.value)} /></label>
-              <label><span className="row">Password <a href="#/access">Forgot password?</a></span><input type="password" required placeholder="••••••••••" value={pw} onChange={(e) => setPw(e.target.value)} /></label>
-              <button className="btn btn--gold btn--block" type="submit">Sign in</button>
-              <div className="note"><b>Demo sign-in.</b> Any email and password work. Use Google sign-in for a verified account.</div>
+          {busy && <p className="muted small center">Checking…</p>}
+          {err && <div className={`note ${err.code === 'pending' ? '' : 'note--bad'}`}>{err.text}{err.code === 'no_access' && <> <a href="#/request-access"><b>Request access for your company →</b></a></>}</div>}
+          {demoLogin && (
+            <form onSubmit={(e) => { e.preventDefault(); attempt(() => api.demoLogin(email)) }}>
+              <div className="or">classroom sign-in</div>
+              <label>Email that already has access<input type="email" required placeholder="name@yournbfc.example" value={email} onChange={(e) => setEmail(e.target.value)} /></label>
+              <button className="btn btn--ghost btn--block" style={{ marginTop: 14, justifyContent: 'center' }} type="submit">Continue</button>
+              <div className="note"><b>Classroom mode.</b> This skips Google but still only lets in emails that have been given access. Switch it off (<code>DEMO_LOGIN</code>) for a real deployment.</div>
             </form>
           )}
-          <p className="muted center" style={{ marginTop: 18 }}>New to LoanGuard? <a href="#/access">Request access</a></p>
+          <p className="muted center" style={{ marginTop: 18 }}>Is your NBFC new to LoanGuard? <a href="#/request-access">Request access</a></p>
+          <p className="muted center small"><a href="#/responsibilities">What LoanGuard is and isn’t responsible for</a></p>
         </div>
       </motion.section>
     </div>
@@ -86,38 +76,66 @@ const GoogleG = () => (
   <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z" /><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.6 5.9c4.5-4.1 7-10.2 7-17.6z" /><path fill="#FBBC05" d="M10.5 28.7a14.5 14.5 0 0 1 0-9.4l-7.9-6.1a24 24 0 0 0 0 21.6l7.9-6.1z" /><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.6-5.9c-2.1 1.4-4.9 2.3-8.3 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z" /></svg>
 )
 
-export function Access() {
+const CATEGORIES = ['NBFC-ICC (investment and credit)', 'NBFC-MFI (microfinance)', 'NBFC-Factor', 'Housing finance company', 'Other registered NBFC']
+const field = (k, label, ph, props = {}) => ({ k, label, ph, ...props })
+
+export function RequestAccess() {
+  const [f, setF] = useState({ category: CATEGORIES[0] })
+  const [err, setErr] = useState(null)
+  const [busy, setBusy] = useState(false)
   const [sent, setSent] = useState(false)
-  const [link, setLink] = useState(false)
+  const set = (k) => (e) => setF((x) => ({ ...x, [k]: e.target.value }))
+  const submit = async (e) => {
+    e.preventDefault(); setBusy(true); setErr(null)
+    try { await api.requestAccess(f); setSent(true) } catch (x) { setErr(x.message) }
+    setBusy(false)
+  }
+  const inp = (x) => <label key={x.k}>{x.label}<input required={!x.optional} placeholder={x.ph} value={f[x.k] || ''} onChange={set(x.k)} {...(x.props || {})} /></label>
   return (
     <div className="access">
       <header className="access__top"><a className="brand" href="./index.html"><span className="brand__mark">L</span>LoanGuard</a><a href="#/signin">← Back to sign in</a></header>
       <div className="access__grid">
-        <form className="ap-card" onSubmit={(e) => { e.preventDefault(); setSent(true) }}>
-          <h2>Request access</h2>
-          <p className="muted">LoanGuard has no public sign-up. Your manager must approve you first.</p>
-          <div className="two"><label>Full name<input required placeholder="Priya Shah" /></label><label>Employee ID<input required placeholder="EMP-20417" /></label></div>
-          <label>Work email (your NBFC’s email)<input type="email" required placeholder="priya@yournbfc.example" /></label>
-          <div className="two"><label>Role you need<select><option>Analyst</option><option>Manager</option></select></label><label>Your manager<select><option>Neha D.</option></select></label></div>
-          <label>Branch / team<input placeholder="MSME lending, Surat" /></label>
-          <button className="btn btn--gold" type="submit">Send request</button>
-          {sent && <div className="note note--ok"><b>Request noted (demo).</b> Nothing was sent: this demo has no email or approval system.</div>}
-          <h4>What happens next</h4>
-          <ol className="next"><li>Your manager gets the request</li><li>They approve your role</li><li>You get an email to set a password</li></ol>
-        </form>
+        {sent ? (
+          <div className="ap-card">
+            <h2>Request received</h2>
+            <p className="muted">Thank you. <b>{f.name}</b> is now in our queue. Nobody gets in before we have checked the company.</p>
+            <h4>What happens next</h4>
+            <ol className="next">
+              <li>We check your RBI registration, company record and GSTIN/PAN</li>
+              <li>We confirm with your authorised person, using contact details we look up ourselves</li>
+              <li>We sign the service and data processing agreement with you</li>
+              <li>Your admin signs in with Google using <b>{f.contact_email}</b>, then adds the rest of your team</li>
+            </ol>
+            <div className="note"><b>Prototype.</b> The checking is done by hand by the platform administrator in this demo. No email is sent.</div>
+            <div className="btnrow"><a className="btn btn--gold" href="#/signin">Back to sign in</a></div>
+          </div>
+        ) : (
+          <form className="ap-card" onSubmit={submit}>
+            <h2>Request access for your NBFC</h2>
+            <p className="muted">LoanGuard is only for approved NBFCs. We check the <b>company</b> first (this is “know your business”, not a personal KYC). Your company then decides who in its team gets in.</p>
+            <h4>The company</h4>
+            {inp(field('name', 'Registered company name', 'Sunrise Finserv Limited'))}
+            <div className="two">{inp(field('cin', 'CIN (21 characters)', 'U65910MH1995PLC123456', { props: { maxLength: 21, style: { textTransform: 'uppercase' } } }))}{inp(field('rbi_reg', 'RBI registration number', 'N-13.01234'))}</div>
+            <div className="two">{inp(field('gstin', 'GSTIN', '27ABCDE1234F1Z5', { props: { maxLength: 15, style: { textTransform: 'uppercase' } } }))}{inp(field('pan', 'Company PAN', 'ABCDE1234F', { props: { maxLength: 10, style: { textTransform: 'uppercase' } } }))}</div>
+            <label>NBFC category<select value={f.category} onChange={set('category')}>{CATEGORIES.map((c) => <option key={c}>{c}</option>)}</select></label>
+            <h4>Your authorised person (becomes your admin)</h4>
+            <div className="two">{inp(field('contact_name', 'Full name', 'Asha Rao'))}{inp(field('contact_phone', 'Phone (optional)', '+91 98xxxxxxx', { optional: true }))}</div>
+            {inp(field('contact_email', 'Work email (must be able to sign in with Google)', 'asha@sunrisefinserv.example', { props: { type: 'email' } }))}
+            {err && <div className="note note--bad">{err}</div>}
+            <button className="btn btn--gold" type="submit" disabled={busy}>{busy ? 'Sending…' : 'Send request'}</button>
+            <p className="muted small">By sending this you confirm the details are correct and that you are authorised to act for the company. See <a href="#/responsibilities">what each side is responsible for</a>.</p>
+          </form>
+        )}
         <div className="stack-col">
-          <form className="ap-card" onSubmit={(e) => { e.preventDefault(); setLink(true) }}>
-            <h2>Reset password</h2>
-            <p className="muted">We’ll email a link to reset it.</p>
-            <label>Work email<input type="email" required placeholder="priya@yournbfc.example" /></label>
-            <button className="btn btn--gold" type="submit">Send reset link</button>
-          </form>
-          {link && <div className="note note--ok"><b>✓ Link sent (demo).</b> In the real product the link works for 15 minutes and only once. Here, nothing is emailed.</div>}
-          <form className="ap-card" onSubmit={(e) => { e.preventDefault(); go('signin') }}>
-            <h3>Set a new password</h3>
-            <input type="password" placeholder="New password" /><input type="password" placeholder="Type it again" />
-            <p className="muted small">At least 10 characters, with a number and a symbol.</p>
-          </form>
+          <div className="ap-card">
+            <h3>How access works</h3>
+            <ol className="next">
+              <li><b>The company is approved</b> by LoanGuard after the checks.</li>
+              <li><b>The company’s admin</b> adds analysts and auditors, and removes people who leave.</li>
+              <li><b>Each NBFC sees only its own</b> borrowers, assessments and decisions.</li>
+            </ol>
+            <p className="muted small">LoanGuard staff who approve companies cannot open any NBFC’s borrower data.</p>
+          </div>
         </div>
       </div>
     </div>

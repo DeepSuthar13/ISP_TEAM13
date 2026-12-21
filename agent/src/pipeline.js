@@ -5,6 +5,7 @@ import { readByPatterns } from './patterns.js'
 import { ruleAssessment } from './fallback.js'
 import { guidelineChecks, guidelinesOn } from './guidelines.js'
 import { buildCaseFile, analyse, citableIds } from './analyst.js'
+import { historyMonths, FULL_MONTHS } from './borrowers.js'
 
 const summary = (p) => p && ({ name: p.name, model: p.model, effort: p.effort ?? null })
 
@@ -19,7 +20,7 @@ export function dataReceived(id, data = DATA) {
     borrower: profile(b), period: PERIOD,
     sources: [
       { name: 'GST returns', note: 'GSTR-1 and GSTR-3B: sales reported to the tax department', from: 'Account Aggregator, with the borrower\'s consent', months: complete(f.months.filter((m) => m.gstr1.status !== 'NOT_FILED' && m.gstr3b.status !== 'NOT_FILED').length), missing: f.months.filter((m) => m.gstr1.status === 'NOT_FILED' || m.gstr3b.status === 'NOT_FILED').map((m) => m.month) },
-      { name: 'Bank statements', note: `Every credit and debit (${b.bank.length - 1} lines in 12 months)`, from: 'Account Aggregator, with the borrower\'s consent', months: complete(f.months.filter((m) => m.bank.lines > 0).length), missing: f.months.filter((m) => m.bank.lines === 0).map((m) => m.month) },
+      { name: 'Bank statements', note: `Every credit and debit (${Math.max(0, b.bank.length - 1)} lines in 12 months)`, from: 'Account Aggregator, with the borrower\'s consent', months: complete(f.months.filter((m) => m.bank.lines > 0).length), missing: f.months.filter((m) => m.bank.lines === 0).map((m) => m.month) },
       { name: 'Credit bureau', note: 'CIBIL score, days past due, enquiries', from: 'Credit bureau, with the borrower\'s consent', months: complete(f.months.filter((m) => m.cibil).length), missing: f.months.filter((m) => !m.cibil).map((m) => m.month) },
     ],
     key_numbers: {
@@ -31,7 +32,9 @@ export function dataReceived(id, data = DATA) {
   }
 }
 
-const profile = (b) => ({ id: b.id, name: b.name, city: b.city, sector: b.sector, loan_lakh: +(b.loan.sanctioned / 100000).toFixed(1), emi_lakh: +(b.loan.emi / 100000).toFixed(2) })
+// waiting = nothing received yet; limited = fewer than 6 months of data; ready = enough history for a full assessment.
+export const dataStatus = (b) => { const n = historyMonths(b); return { history_months: n, data_status: n === 0 ? 'waiting' : n < FULL_MONTHS ? 'limited' : 'ready' } }
+const profile = (b) => ({ id: b.id, name: b.name, city: b.city, sector: b.sector, loan_lakh: +(b.loan.sanctioned / 100000).toFixed(1), emi_lakh: +(b.loan.emi / 100000).toFixed(2), data_source: b.data_source, ...dataStatus(b) })
 
 export function listBorrowers(data = DATA) {
   return listBorrowerIds(data).map((id) => { const d = dataReceived(id, data); return { ...d.borrower, key_numbers: d.key_numbers, sources: d.sources.map((s) => ({ name: s.name, months: s.months })) } })
@@ -49,6 +52,7 @@ export async function runAnalysis(id, providers, { data = DATA, onProgress = () 
     analyst: { calls: analyst.stats.calls - before.analyst.calls, input_tokens: analyst.stats.input_tokens - before.analyst.input_tokens, output_tokens: analyst.stats.output_tokens - before.analyst.output_tokens },
   })
   const trace = []
+  if (dataStatus(b).data_status === 'waiting') throw new Error('No data has been received for this borrower yet.')
   const result = { borrower: profile(b), period: PERIOD, providers: { reader: summary(reader), analyst: summary(analyst) } }
   if (reader.name === 'mock') result.notice = 'Mock provider: offline demo mode. These are not real AI results.'
 

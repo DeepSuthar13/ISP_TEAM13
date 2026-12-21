@@ -30,6 +30,7 @@ export function getBorrower(id, data = DATA) {
     city: p.city,
     sector: p.sector,
     gstin: p.gstin,
+    data_source: p.data_source || null,
     loan: {
       sanctioned: p.loan_sanctioned,
       interest_pct: p.interest_rate_pct,

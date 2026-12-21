@@ -3,6 +3,8 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { Magnetic } from '../tree/ui.jsx'
 import { api } from './api.js'
 import { useApp, go } from './ctx.js'
+import { AttachData } from './add.jsx'
+import { Badges } from './borrowers.jsx'
 import { Card, DECISIONS, LabelChip, LABELS, RunPanel, StackedBar, Stepper, TrendChart, VerdictChip, VERDICTS, dayName, decisionText, lakh, monthName, rupees } from './bits.jsx'
 
 const STEPS = [
@@ -16,7 +18,7 @@ const STEPS = [
 const NEXT = { data: 'transactions', transactions: 'analysis', analysis: 'report', report: 'decide' }
 
 export default function Case({ id, step }) {
-  const { results, runs, loadCached, borrowers, decisions } = useApp()
+  const { results, runs, loadCached, borrowers, decisions, role } = useApp()
   const [data, setData] = useState(null)
   const [err, setErr] = useState(null)
   const [focus, setFocus] = useState(null)
@@ -40,6 +42,8 @@ export default function Case({ id, step }) {
 
   if (err) return <div className="ap-banner ap-banner--bad"><b>Could not load this borrower.</b> {err}</div>
   if (!b) return <p className="muted">Loading…</p>
+  const reload = () => { setData(null); api.data(id).then(setData).catch((e) => setErr(e.message)) }
+  const waiting = b.data_status === 'waiting'
   const ctx = { id, data, result, run, failed, cited, viewEvidence, viewMonth, focus, txMonth, setTxMonth, decisions: decisions.filter((d) => d.borrower_id === id) }
 
   return (
@@ -49,9 +53,18 @@ export default function Case({ id, step }) {
           <a className="back" href="#/borrowers">← All borrowers</a>
           <h1>{b.name}</h1>
           <p className="muted">{id} · {b.sector}, {b.city} · Loan {lakh(b.loan_lakh, 0)} · December 2026 check</p>
+          <Badges b={b} />
         </div>
-        {failed ? <span className="chip v-fail chip--big">Could not assess</span> : verdict ? <span className="verdictpill">Assessment <VerdictChip v={verdict} big /></span> : <span className="chip v-none chip--big">not analysed yet</span>}
+        {waiting ? <span className="chip v-none chip--big">waiting for data</span> : failed ? <span className="chip v-fail chip--big">Could not assess</span> : verdict ? <span className="verdictpill">Assessment <VerdictChip v={verdict} big /></span> : <span className="chip v-none chip--big">not analysed yet</span>}
       </div>
+      {waiting ? (
+        <div className="grid2">
+          <div className="ap-card"><h2>Waiting for data</h2><p className="muted">This loan is on file, but no GST returns, bank statements or credit reports have arrived yet, so there is nothing to assess. LoanGuard will not guess.</p>
+            <ol className="next"><li>The borrower gives consent through the Account Aggregator</li><li>Monthly data arrives from the feed</li><li>The first assessment can run (with fewer than 6 months it will say how little history there is)</li></ol></div>
+          {role === 'admin' ? <AttachData id={id} onDone={reload} /> : <div className="ap-card"><p className="muted">Your admin can attach the data.</p></div>}
+        </div>
+      ) : <>
+      {b.data_status === 'limited' && <div className="ap-banner ap-banner--warn"><b>Limited history.</b> Only {b.history_months} of 12 months of data have arrived for this borrower. The assessment says so and may well be “insufficient data”. It gets firmer as more months arrive.</div>}
       <Stepper steps={STEPS} current={step} onGo={(k) => go(`borrowers/${id}/${k}`)} />
       <AnimatePresence mode="wait">
         <motion.div key={step} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.3 }}>
@@ -62,8 +75,8 @@ export default function Case({ id, step }) {
           {step === 'evidence' && <StepEvidence {...ctx} />}
           {step === 'decide' && <StepDecide {...ctx} b={b} />}
         </motion.div>
-      </AnimatePresence>
-      {NEXT[step] && <div className="nextbar"><span>Next: {STEPS.find((s) => s.key === NEXT[step]).label}</span><Magnetic className="btn btn--gold btn--sm" as="button" onClick={() => go(`borrowers/${id}/${NEXT[step]}`)}>Continue →</Magnetic></div>}
+      </AnimatePresence></>}
+      {!waiting && NEXT[step] && <div className="nextbar"><span>Next: {STEPS.find((s) => s.key === NEXT[step]).label}</span><Magnetic className="btn btn--gold btn--sm" as="button" onClick={() => go(`borrowers/${id}/${NEXT[step]}`)}>Continue →</Magnetic></div>}
     </div>
   )
 }
@@ -255,7 +268,8 @@ function StepEvidence({ id, result, run, cited, focus, viewMonth }) {
 
 /* ---------- 6 · Decide ---------- */
 function StepDecide({ id, b, result, decisions: mine }) {
-  const { user, refresh } = useApp()
+  const { role, refresh } = useApp()
+  const readOnly = role === 'auditor'
   const [choice, setChoice] = useState(null)
   const [note, setNote] = useState('')
   const [saving, setSaving] = useState(false)
@@ -263,20 +277,20 @@ function StepDecide({ id, b, result, decisions: mine }) {
   const a = result?.agent
   const save = async () => {
     setSaving(true); setErr(null)
-    try { await api.decide({ borrower_id: id, choice, note, by: user.name }); setChoice(null); setNote(''); await refresh() } catch (e) { setErr(e.message) }
+    try { await api.decide({ borrower_id: id, choice, note }); setChoice(null); setNote(''); await refresh() } catch (e) { setErr(e.message) }
     setSaving(false)
   }
   return (
     <div className="grid2 grid2--decide">
       <div className="col">
-        <Card title="What do you want to do?" tag="Your decision">
+        {readOnly ? <Card title="Read only"><p>You are signed in as an <b>auditor</b>. You can read every assessment and every saved decision, but only analysts and admins can record a decision.</p></Card> : <Card title="What do you want to do?" tag="Your decision">
           <div className="choices">{DECISIONS.map((d) => (
             <label key={d.key} className={`choice ${choice === d.key ? 'on' : ''}`}><input type="radio" name="d" checked={choice === d.key} onChange={() => setChoice(d.key)} /><span className="dot" /><span><b>{d.title}</b><small>{d.desc}</small></span></label>))}
           </div>
           <label className="notefield">Short note (required): why you chose this<textarea rows={3} value={note} onChange={(e) => setNote(e.target.value)} placeholder="For example: balance has fallen sharply for months; will review next month." /></label>
           {err && <div className="note note--bad">{err}</div>}
           <div className="btnrow"><button className="btn btn--gold" disabled={!choice || !note.trim() || saving} onClick={save}>{saving ? 'Saving…' : 'Save decision'}</button><button className="btn btn--ghost" onClick={() => { setChoice(null); setNote('') }}>Cancel</button></div>
-        </Card>
+        </Card>}
         {mine.length > 0 && <Card title="Saved for this borrower"><ul className="history">{[...mine].reverse().map((d) => <li key={d.id}><b>{decisionText(d.choice)}</b><span>{d.by} · {new Date(d.at).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}</span><p>{d.note}</p></li>)}</ul></Card>}
       </div>
       <div className="col">

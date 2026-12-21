@@ -6,11 +6,21 @@ import { VerdictChip, VERDICTS, RunPanel, CountUp, lakh, decisionText } from './
 const greet = () => { const h = new Date().getHours(); return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening' }
 const rank = (b) => (b.analysis?.status === 'analysis_failed' ? 10 : VERDICTS[b.analysis?.verdict]?.rank ?? -1)
 
+export function Badges({ b }) {
+  return (
+    <span className="badges">
+      {b.data_source?.startsWith('sample') && <span className="badge badge--sample">Sample data</span>}
+      {b.data_status === 'limited' && <span className="badge badge--limited">Limited history · {b.history_months} of 12 months</span>}
+    </span>
+  )
+}
+
 export default function Borrowers() {
-  const { user, borrowers, status, runs, run, runAll, decisions } = useApp()
+  const { user, role, borrowers, status, runs, run, runAll, decisions } = useApp()
   if (!borrowers) return <p className="muted">Loading borrowers…</p>
-  const canRun = !!status?.configured
-  const analysed = borrowers.filter((b) => b.analysis?.status).length
+  const canRun = !!status?.configured && role !== 'auditor'
+  const assessable = borrowers.filter((b) => b.data_status !== 'waiting')
+  const analysed = assessable.filter((b) => b.analysis?.status).length
   const busy = Object.values(runs).some((r) => ['started', 'reader', 'analyst'].includes(r.stage))
   const sorted = [...borrowers].sort((a, b) => rank(b) - rank(a))
   const count = (k) => borrowers.filter((b) => b.analysis?.verdict === k).length
@@ -23,10 +33,11 @@ export default function Borrowers() {
           <p className="muted">December 2026 check. Data arrived on 1 Dec through the Account Aggregator. Most serious first.</p>
         </div>
         <div className="pagehead__r">
-          <span className="ap-tag">{borrowers.length} borrowers assigned to you</span>
-          <Magnetic className="btn btn--gold btn--sm" as="button" onClick={() => canRun && !busy && runAll()} aria-disabled={!canRun || busy}>
-            {busy ? 'Assessing…' : analysed === borrowers.length ? 'All borrowers assessed' : `Assess ${borrowers.length - analysed || borrowers.length} borrowers`}
-          </Magnetic>
+          <span className="ap-tag">{borrowers.length} {borrowers.length === 1 ? 'borrower' : 'borrowers'}</span>
+          {role === 'admin' && <a className="btn btn--ghost btn--sm" href="#/borrowers/new">+ Add borrower</a>}
+          {assessable.length > 0 && role !== 'auditor' && <Magnetic className="btn btn--gold btn--sm" as="button" onClick={() => canRun && !busy && runAll()} aria-disabled={!canRun || busy}>
+            {busy ? 'Assessing…' : analysed === assessable.length ? 'All borrowers assessed' : `Assess ${assessable.length - analysed} ${assessable.length - analysed === 1 ? 'borrower' : 'borrowers'}`}
+          </Magnetic>}
         </div>
       </div>
 
@@ -42,7 +53,14 @@ export default function Borrowers() {
         ))}
       </div>
 
-      <div className="ap-card table-card">
+      {borrowers.length === 0 && (
+        <div className="ap-card empty-card">
+          <h2>No borrowers yet</h2>
+          <p className="muted">Borrowers are added after your NBFC has given them a loan. {role === 'admin' ? 'Add one now, or import a data file.' : 'Ask your admin to add them.'}</p>
+          {role === 'admin' && <div className="btnrow" style={{ justifyContent: 'center' }}><a className="btn btn--gold" href="#/borrowers/new">+ Add a borrower</a></div>}
+        </div>
+      )}
+      {borrowers.length > 0 && <div className="ap-card table-card">
         <table className="tbl">
           <thead><tr><th>Borrower</th><th>What stands out</th><th>Assessment</th><th>Your decision</th><th /></tr></thead>
           <tbody>
@@ -53,18 +71,19 @@ export default function Borrowers() {
               const failed = b.analysis?.status === 'analysis_failed'
               return (
                 <motion.tr key={b.id} layout initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.25 + i * 0.06 }} onClick={() => go(`borrowers/${b.id}`)} className="row-link">
-                  <td><b>{b.name}</b><small>{b.id} · {b.city} · {lakh(b.loan_lakh, 0)} loan</small></td>
+                  <td><b>{b.name}</b><small>{b.id} · {b.city} · {lakh(b.loan_lakh, 0)} loan</small><Badges b={b} /></td>
                   <td className="findings">
                     {working ? <RunPanel run={r} />
+                      : b.data_status === 'waiting' ? <span className="muted">Waiting for the borrower’s data. Nothing to assess yet.</span>
                       : failed ? <span className="bad">Could not assess. Review the evidence yourself.</span>
                       : b.analysis?.signals?.length ? b.analysis.signals.slice(0, 3).join(' · ')
                       : b.analysis ? 'No notable signals' : <span className="muted">Not analysed yet</span>}
                     {r?.stage === 'error' && <span className="bad">{r.error}</span>}
                   </td>
-                  <td>{failed ? <span className="chip v-fail">Could not assess</span> : <VerdictChip v={b.analysis?.verdict} />}{b.analysis?.mock && <small className="mock">mock</small>}</td>
+                  <td>{b.data_status === 'waiting' ? <span className="chip v-none">waiting for data</span> : failed ? <span className="chip v-fail">Could not assess</span> : <VerdictChip v={b.analysis?.verdict} />}{b.analysis?.mock && <small className="mock">mock</small>}</td>
                   <td className={d ? 'decided' : 'muted'}>{d ? decisionText(d.choice) : 'Not decided'}</td>
                   <td className="act" onClick={(e) => e.stopPropagation()}>
-                    {!b.analysis && !working && canRun && <button className="btn btn--ghost btn--sm" onClick={() => run(b.id)}>Analyse</button>}
+                    {!b.analysis && !working && canRun && b.data_status !== 'waiting' && <button className="btn btn--ghost btn--sm" onClick={() => run(b.id)}>Analyse</button>}
                     <button className={`btn btn--sm ${i === 0 ? 'btn--gold' : 'btn--ghost'}`} onClick={() => go(`borrowers/${b.id}`)}>Open</button>
                   </td>
                 </motion.tr>
@@ -72,7 +91,7 @@ export default function Borrowers() {
             })}
           </tbody>
         </table>
-      </div>
+      </div>}
     </div>
   )
 }

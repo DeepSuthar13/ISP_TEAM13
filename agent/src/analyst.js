@@ -2,6 +2,7 @@ import { parseJson } from './llm.js'
 import { ANALYST_SYSTEM, GUIDELINES_NOTE } from './prompts.js'
 import { guidelineChecks, guidelinesOn } from './guidelines.js'
 import { allowedNumbers, validateAnalysis } from './validate.js'
+import { historyMonths } from './borrowers.js'
 
 // Agent 2 (Analysis): what it receives. No names, no narrations. Guideline checks are hints, never a verdict.
 export function buildCaseFile(borrower, facts, evidence) {
@@ -11,6 +12,7 @@ export function buildCaseFile(borrower, facts, evidence) {
     check_date: '2026-12-01 (data arrived through the Account Aggregator)',
     loan: facts.loan,
     data_period: facts.data_period,
+    months_with_any_data: historyMonths(borrower),
     months: facts.months,
     windows: facts.windows,
     trends: facts.trends,

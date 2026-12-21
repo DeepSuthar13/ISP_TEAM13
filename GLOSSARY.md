@@ -11,3 +11,13 @@
 - **Decision**: the analyst's own choice (dismiss, watch-list, call, escalate, limit change) with a note.
 - **Evidence ID**: ID of the original GST return, bank line or EMI record behind a number, e.g. `gstr3b-2026-12-12`.
 - **Safety check**: automatic validation of an AI answer; one retry, then the answer is discarded.
+
+**KYB (know your business).** The checks LoanGuard makes on an NBFC before it gets an account: RBI registration, company record, GSTIN and PAN, a call-back to the authorised person, a signed agreement. Staff are not put through KYC; the NBFC's own admin decides who works in its workspace.
+
+**Organisation (NBFC workspace).** One approved NBFC and everything it owns: its team, borrowers, assessments and decisions. Workspaces are kept completely apart.
+
+**Role.** What a signed-in person may do: *platform* (approves NBFCs, sees no borrower data), *admin*, *analyst*, *auditor* (read only).
+
+**Waiting for data / limited history.** A borrower with no data yet cannot be assessed. One with fewer than 6 months of data is assessed but marked "limited history".
+
+**Sample data.** Generated, clearly labelled stand-in data used in the prototype because there is no live Account Aggregator or GST connection.

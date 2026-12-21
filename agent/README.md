@@ -58,21 +58,59 @@ The free Gemini allowance is counted per Google project. Each teammate can creat
 add it as `GEMINI_API_KEY_2`, `GEMINI_API_KEY_3`, ... in `.env` (or comma-separate them in `GEMINI_API_KEYS`). If one key is
 busy, out of quota or rejected, the next is used straight away; the agent only waits when every key has failed.
 
-## Google sign-in (optional)
+## Who can sign in (companies, roles, KYB)
 
-Without it, the sign-in page offers the demo email login (any email and password). To switch Google sign-in on:
+LoanGuard is for approved NBFCs only. There is no public sign-up.
+
+| Role | What it can do |
+|---|---|
+| **platform** (LoanGuard's own admin) | Checks and approves NBFCs that ask for access (KYB). Cannot open any NBFC's borrower data. |
+| **admin** (an NBFC's admin) | Manages the NBFC's team, adds or imports borrowers, runs assessments, records decisions. |
+| **analyst** | Runs assessments and records decisions. |
+| **auditor** | Reads everything, changes nothing. |
+
+How a new NBFC gets in:
+1. Someone from the NBFC fills in **Request access** (company name, CIN, RBI registration, GSTIN, PAN, authorised person).
+2. The platform admin opens **NBFC requests**, does the checks by hand (RBI list of registered NBFCs, MCA, GSTIN/PAN, a call-back on contact details found independently, signed agreement), ticks each check, and approves.
+3. Approval creates that NBFC's own empty workspace and makes its authorised person the admin.
+4. The admin signs in with Google and adds analysts and auditors under **Team**. Removing someone ends their access immediately.
+
+Each NBFC's borrowers, assessments and decisions live in `.store/orgs/<id>/` and are never shown to another NBFC.
+
+Settings in `agent\.env`:
+- `GOOGLE_CLIENT_ID` turns Google sign-in on (see below).
+- `PLATFORM_ADMINS=you@gmail.com` the people who approve new NBFCs.
+- `ALLOWED_EMAILS=a@gmail.com,b@gmail.com` the team for the built-in **Demo NBFC** (sample borrowers). They are its admins. `ALLOWED_DOMAINS=` admits a whole email domain to the Demo NBFC as analysts.
+- `DEMO_LOGIN=on` (classroom only, off by default) lets someone sign in with just an email, without Google, but only if that email already has access.
+- `SESSION_SECRET` (optional) signs the login tokens. If missing, a random one is saved in `.store/session.secret`.
+
+Nobody can sign in unless at least one of `PLATFORM_ADMINS`, `ALLOWED_EMAILS` or `ALLOWED_DOMAINS` is set, or an NBFC has been approved. The server prints a warning if none is.
+
+Every request to the server is checked: a signed session token, then the person's role, then their NBFC. The decision log records the signed-in person, not a name typed in the request.
+
+## Adding borrowers
+
+Borrowers normally arrive from the NBFC's loan system and the Account Aggregator. This prototype has no live bank or GST connection, so there are three stand-ins (admins only, on the **Borrowers** page):
+- **Add borrower** form: the loan details, then either *wait for the data feed* (the borrower shows "waiting for data") or *sample data* (12 months of generated GST, bank and credit data, scaled to the loan and always labelled "Sample data": healthy, mixed or stressed).
+- **Import a data file** (JSON): download the template on the same page. The file is checked before anything is saved.
+- **Attach sample data** later, from a waiting borrower's page.
+
+A borrower with no data cannot be assessed. One with under 6 months of data is marked "limited history" and the assessment says how little there is (usually "insufficient data").
+
+## Google sign-in
+
 1. Go to <https://console.cloud.google.com/apis/credentials>, create a project if asked, then **Create credentials, OAuth client ID, Web application**.
 2. Under **Authorised JavaScript origins** add `http://localhost:8787` (and `http://localhost:5173` if you use `npm run dev`, and your website address once deployed).
 3. Copy the client ID (it ends in `.apps.googleusercontent.com`; it is not a secret) into `agent\.env` as `GOOGLE_CLIENT_ID=...`, then restart the server.
-4. Optional: `ALLOWED_DOMAINS=yournbfc.example` or `ALLOWED_EMAILS=a@x.com,b@y.com` limits who may sign in.
+4. Keep the Google consent screen in **Testing** mode and list your team as test users, so strangers cannot even reach the sign-in.
 
-The server asks Google to confirm each login before accepting it. The website then keeps the user signed in for that browser tab only.
+The server asks Google to confirm each login. Google only proves who the person is. Whether they may enter, and as what, is decided by the rules above.
 
 ## Other commands
 
 ```bash
 node src/cli.js B004          # analyse one borrower in the terminal
-npm test                      # 13 tests (use a fake Claude server, no key needed)
+npm test                      # 21 tests (use a fake Claude server, no key needed)
 npm run score                 # run all five borrowers and print the answer sheet beside the findings
 python scripts/xlsx_to_json.py data/LoanGuard_mock_data.xlsx   # rebuild data/mock.json (needs openpyxl)
 ```

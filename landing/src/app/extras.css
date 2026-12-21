@@ -1,0 +1,28 @@
+/* Added with sign-in by company (KYB), team management, add-borrower and the responsibilities page. Loaded last. */
+.badges { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+.badge { display: inline-block; padding: 3px 10px; border-radius: 999px; font: 600 11px var(--body); letter-spacing: 0.03em; }
+.badge--sample { color: #0b5a8a; background: rgba(77, 171, 247, 0.16); border: 1px solid rgba(77, 171, 247, 0.4); }
+.badge--limited { color: #8a5a00; background: rgba(245, 184, 61, 0.2); border: 1px solid rgba(245, 184, 61, 0.55); }
+.empty-card { text-align: center; padding: 48px 24px; }
+.empty-card h2 { margin: 0 0 6px; }
+
+.checks { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 8px; }
+.checks li label { display: flex; gap: 10px; align-items: flex-start; margin: 0; font-weight: 500; font-size: 14px; line-height: 1.45; cursor: pointer; }
+.checks input[type='checkbox'] { width: 18px; height: 18px; margin: 2px 0 0; flex: none; accent-color: #12b886; }
+.tbl--plain th { text-transform: none; letter-spacing: 0; font-size: 13px; width: 38%; color: var(--muted); vertical-align: top; }
+.tbl select { width: auto; min-width: 120px; padding: 8px 10px; }
+
+.resp { max-width: 1100px; margin: 0 auto; padding: 28px 20px 60px; }
+.resp__card h2 { margin-top: 0; }
+.resp__card--yes { border-top: 4px solid #12b886; }
+.resp__card--no { border-top: 4px solid #f5b83d; }
+.resp__list { margin: 12px 0 0; padding-left: 20px; display: grid; gap: 12px; line-height: 1.55; font-size: 14.5px; }
+.resp__list b { color: var(--text); }
+
+.ap-foot { margin-top: 56px; padding: 18px 0 8px; border-top: 1px solid var(--line); display: flex; gap: 18px; flex-wrap: wrap; justify-content: space-between; font-size: 12.5px; color: var(--muted); }
+.ap-foot a { color: #0b8f78; font-weight: 600; }
+@media (max-width: 760px) { .resp { padding: 20px 14px 40px; } .tbl--plain th { width: auto; } }
+
+/* numbered steps inside side cards read better stacked */
+.access__grid .next, .grid2 .next { grid-template-columns: 1fr; }
+.ap-card .muted.small + .muted.small, .checks + .muted.small { margin-top: 14px; }

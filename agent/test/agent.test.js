@@ -225,37 +225,150 @@ test('provider setup errors are clear', () => {
 })
 
 /* ---------------- the web server ---------------- */
-test('server: status, borrowers, streamed analysis, cache, decisions', async () => {
-  process.env.LLM_PROVIDER = 'mock'
-  process.env.AGENT_STATE_DIR = mkdtempSync(join(os.tmpdir(), 'lg-'))
+test('server: sign-in, KYB approval, per-NBFC isolation, roles, borrowers, analysis and decisions', async () => {
+  Object.assign(process.env, { LLM_PROVIDER: 'mock', DEMO_LOGIN: 'on', ALLOWED_EMAILS: 'team@demo.example', PLATFORM_ADMINS: 'boss@platform.example', AGENT_STATE_DIR: mkdtempSync(join(os.tmpdir(), 'lg-')) })
   const { server } = await import('../src/server.js')
   await new Promise((r) => server.listen(0, r))
   const base = `http://127.0.0.1:${server.address().port}`
-  const get = async (p) => (await fetch(base + p)).json()
-  const status = await get('/api/status')
-  assert.equal(status.mock, true); assert.equal(status.reader.model, 'mock-heuristic')
-  const list = await get('/api/borrowers')
-  assert.equal(list.length, 5); assert.equal(list[0].analysis, null); assert.equal(list[0].key_numbers.window, '2026-09 to 2026-11')
-  const data = await get('/api/borrowers/B003/data')
-  assert.equal(data.sources[1].months, '12 of 12')
-  assert.equal((await fetch(base + '/api/borrowers/B999/data')).status, 404)
-  const analyse = async () => {
-    const res = await fetch(base + '/api/analyze', { method: 'POST', body: JSON.stringify({ id: 'B004' }) })
-    return (await res.text()).trim().split('\n').map((l) => JSON.parse(l))
+  try {
+  const call = async (method, p, body, token) => {
+    const r = await fetch(base + p, { method, body: body === undefined ? undefined : JSON.stringify(body), headers: token ? { authorization: `Bearer ${token}` } : {} })
+    const t = await r.text()
+    let j; try { j = JSON.parse(t) } catch { j = t }
+    return { s: r.status, j }
   }
-  const ev = await analyse()
-  assert.ok(ev.some((e) => e.type === 'progress' && e.stage === 'reader'))
-  const done = ev.find((e) => e.type === 'result')
-  assert.equal(done.result.status, 'ok'); assert.equal(done.result.agent.verdict, 'concerning'); assert.ok(!done.cached)
-  assert.equal((await analyse()).find((e) => e.type === 'result').cached, true)
-  assert.equal((await get('/api/borrowers')).find((b) => b.id === 'B004').analysis.verdict, 'concerning')
-  const post = (body) => fetch(base + '/api/decisions', { method: 'POST', body: JSON.stringify(body) })
-  assert.equal((await post({ borrower_id: 'B004', choice: 'watch_list', note: '' })).status, 400)
-  assert.equal((await post({ borrower_id: 'B004', choice: 'nuke', note: 'x' })).status, 400)
-  const saved = await (await post({ borrower_id: 'B004', choice: 'watch_list', note: 'Balance collapsing.', by: 'Priya S.' })).json()
-  assert.equal(saved.by, 'Priya S.')
-  assert.equal((await get('/api/decisions')).length, 1)
-  stop(server)
+  const login = async (email) => { const r = await call('POST', '/api/auth/demo', { email }); return r.s === 200 ? r.j.token : null }
+
+  // nobody gets in without signing in, and unknown emails get nowhere
+  assert.equal((await call('GET', '/api/borrowers')).s, 401)
+  assert.equal((await call('GET', '/api/borrowers', undefined, 'forged.token')).s, 401)
+  const stranger = await call('POST', '/api/auth/demo', { email: 'stranger@nowhere.example' })
+  assert.equal(stranger.s, 403); assert.equal(stranger.j.code, 'no_access')
+  assert.equal((await call('GET', '/api/status')).j.mock, true)
+
+  // the demo NBFC team
+  const team = await login('team@demo.example')
+  const list = (await call('GET', '/api/borrowers', undefined, team)).j
+  assert.equal(list.length, 5); assert.equal(list[0].data_status, 'ready'); assert.equal(list[0].key_numbers.window, '2026-09 to 2026-11')
+  assert.equal((await call('GET', '/api/borrowers/B003/data', undefined, team)).j.sources[1].months, '12 of 12')
+  assert.equal((await call('GET', '/api/borrowers/B999/data', undefined, team)).s, 404)
+  const analyse = async (token, id) => {
+    const res = await fetch(base + '/api/analyze', { method: 'POST', body: JSON.stringify({ id }), headers: { authorization: `Bearer ${token}` } })
+    return { s: res.status, ev: (await res.text()).trim().split('\n').map((l) => { try { return JSON.parse(l) } catch { return l } }) }
+  }
+  const first = await analyse(team, 'B004')
+  const done = first.ev.find((e) => e.type === 'result')
+  assert.equal(done.result.agent.verdict, 'concerning'); assert.ok(!done.cached)
+  assert.equal((await analyse(team, 'B004')).ev.find((e) => e.type === 'result').cached, true)
+  // the decision is signed with the signed-in person, whatever the request claims
+  const dec = (token, body) => call('POST', '/api/decisions', body, token)
+  assert.equal((await dec(team, { borrower_id: 'B004', choice: 'watch_list', note: '' })).s, 400)
+  assert.equal((await dec(team, { borrower_id: 'B004', choice: 'nuke', note: 'x' })).s, 400)
+  const saved = (await dec(team, { borrower_id: 'B004', choice: 'watch_list', note: 'Balance collapsing.', by: 'Someone Else' })).j
+  assert.equal(saved.by_email, 'team@demo.example'); assert.notEqual(saved.by, 'Someone Else')
+
+  // a new NBFC asks for access (KYB), is checked, approved, and gets its own empty workspace
+  const company = { name: 'Sunrise Finserv Ltd', cin: 'U65910MH1995PLC123456', gstin: '27ABCDE1234F1Z5', pan: 'ABCDE1234F', rbi_reg: 'N-13.01234', category: 'NBFC-ICC', contact_name: 'Asha Rao', contact_email: 'asha@sunrise.example' }
+  assert.equal((await call('POST', '/api/access-requests', { ...company, cin: 'bad' })).s, 400)
+  assert.equal((await call('POST', '/api/access-requests', company)).s, 200)
+  assert.equal((await call('POST', '/api/access-requests', company)).s, 409)
+  const pending = await call('POST', '/api/auth/demo', { email: 'asha@sunrise.example' })
+  assert.equal(pending.s, 403); assert.equal(pending.j.code, 'pending')
+  const boss = await login('boss@platform.example')
+  const reqs = (await call('GET', '/api/platform/requests', undefined, boss)).j
+  assert.equal(reqs.requests.length, 1); assert.ok(reqs.checks.length >= 4)
+  assert.equal((await call('GET', '/api/platform/requests', undefined, team)).s, 403)
+  assert.equal((await call('GET', '/api/borrowers', undefined, boss)).s, 403) // the platform cannot read an NBFC's borrowers
+  const rid = reqs.requests[0].id
+  assert.equal((await call('POST', `/api/platform/requests/${rid}`, { action: 'approve', checks: { rbi: true } }, boss)).s, 400)
+  const allChecks = Object.fromEntries(reqs.checks.map((c) => [c.key, true]))
+  assert.equal((await call('POST', `/api/platform/requests/${rid}`, { action: 'approve', checks: allChecks }, boss)).s, 200)
+  const asha = await login('asha@sunrise.example')
+  assert.equal((await call('GET', '/api/me', undefined, asha)).j.role, 'admin')
+  assert.deepEqual((await call('GET', '/api/borrowers', undefined, asha)).j, [])
+  assert.equal((await call('GET', '/api/borrowers/B004/data', undefined, asha)).s, 404) // the demo NBFC's borrower is invisible here
+  assert.deepEqual((await call('GET', '/api/decisions', undefined, asha)).j, [])
+
+  // adding borrowers: one with no data yet, one with sample data, one from a file
+  const form = { name: 'Kavya Packaging', city: 'Pune', sector: 'Packaging', pan: 'KAVYA1234P', gstin: '27KAVYA1234P1ZP', loan_lakh: 40, interest_rate_pct: 12, tenure_months: 60 }
+  assert.equal((await call('POST', '/api/borrowers', { ...form, pan: 'bad' }, asha)).s, 400)
+  const waiting = await call('POST', '/api/borrowers', form, asha)
+  assert.equal(waiting.s, 200); assert.equal(waiting.j.id, 'B001')
+  assert.equal((await call('POST', '/api/borrowers', form, asha)).s, 409) // same GSTIN
+  assert.equal((await call('GET', '/api/borrowers', undefined, asha)).j[0].data_status, 'waiting')
+  assert.equal((await analyse(asha, 'B001')).s, 400)
+  assert.equal((await call('POST', '/api/borrowers/B001/data', { sample: 'stressed' }, asha)).s, 200)
+  const now = (await call('GET', '/api/borrowers', undefined, asha)).j[0]
+  assert.equal(now.data_status, 'ready'); assert.equal(now.data_source, 'sample:stressed')
+  assert.equal((await analyse(asha, 'B001')).ev.find((e) => e.type === 'result').result.status, 'ok')
+  const tpl = (await call('GET', '/api/template', undefined, asha)).j
+  const imp = await call('POST', '/api/import', { pack: tpl }, asha)
+  assert.equal(imp.s, 200); assert.deepEqual(imp.j.imported, ['B900'])
+  const again = await call('POST', '/api/import', { pack: tpl }, asha)
+  assert.equal(again.s, 400); assert.match(again.j.problems.join(' '), /already exists/)
+  assert.equal((await call('GET', '/api/borrowers', undefined, asha)).j.find((b) => b.id === 'B900').data_status, 'limited')
+
+  // roles: the admin runs the team; analysts decide; auditors only read
+  assert.equal((await call('POST', '/api/team', { email: 'ravi@sunrise.example', role: 'analyst' }, asha)).s, 200)
+  assert.equal((await call('POST', '/api/team', { email: 'meera@sunrise.example', role: 'auditor' }, asha)).s, 200)
+  assert.equal((await call('POST', '/api/team', { email: 'ravi@sunrise.example', role: 'analyst' }, asha)).s, 400) // already in a team
+  const ravi = await login('ravi@sunrise.example'), meera = await login('meera@sunrise.example')
+  assert.equal((await call('POST', '/api/borrowers', { ...form, gstin: '27KAVYA1234P1ZQ' }, ravi)).s, 403)
+  assert.equal((await call('GET', '/api/team', undefined, ravi)).s, 403)
+  assert.equal((await dec(ravi, { borrower_id: 'B001', choice: 'watch_list', note: 'Looks weak.' })).s, 200)
+  assert.equal((await dec(meera, { borrower_id: 'B001', choice: 'dismiss', note: 'x' })).s, 403)
+  assert.equal((await call('GET', '/api/decisions', undefined, meera)).j.length, 1)
+  assert.equal((await call('GET', '/api/decisions', undefined, team)).j.length, 1) // the demo NBFC still has only its own decision
+  assert.equal((await call('POST', '/api/team/remove', { email: 'ravi@sunrise.example' }, asha)).s, 200)
+  assert.equal((await call('GET', '/api/borrowers', undefined, ravi)).s, 401) // removed people lose access at once
+  assert.equal((await call('POST', '/api/team/remove', { email: 'asha@sunrise.example' }, asha)).s, 400)
+  } finally { stop(server) }
+})
+
+test('signed sessions reject tampering and expiry', async () => {
+  const { signToken, verifyToken } = await import('../src/session.js')
+  const t = signToken('k1', { email: 'a@b.example' })
+  assert.equal(verifyToken('k1', t).email, 'a@b.example')
+  assert.equal(verifyToken('k2', t), null)
+  assert.equal(verifyToken('k1', t.replace(/^./, (c) => (c === 'A' ? 'B' : 'A'))), null)
+  assert.equal(verifyToken('k1', t, Date.now() + 9 * 3600 * 1000), null)
+  assert.equal(verifyToken('k1', ''), null)
+})
+
+test('adding borrowers: form checks, sample data matches the loan, files are validated', async () => {
+  const { readForm, borrowerRow, sampleData, readPack, template, historyMonths } = await import('../src/borrowers.js')
+  const { getBorrower, DATA } = await import('../src/data.js')
+  assert.ok(readForm({ name: 'X', city: '', sector: '', pan: 'x', gstin: 'x', loan_lakh: 0, interest_rate_pct: 99, tenure_months: 1 }).errors.length >= 6)
+  assert.match(readForm({ name: 'Acme', city: 'Pune', sector: 'Trading', pan: 'ABCDE1234F', gstin: '27ZZZZZ9999Z1Z5', loan_lakh: 40, interest_rate_pct: 12, tenure_months: 60 }).errors.join(), /does not contain this PAN/)
+  const f = readForm({ name: 'Acme', city: 'Pune', sector: 'Trading', loan_lakh: 40, interest_rate_pct: 12, tenure_months: 60 }, { allowBlankIds: true })
+  assert.ok(f.ok); assert.equal(f.value.emi, 88978)
+  const row = borrowerRow('B006', f.value)
+  assert.match(row.gstin, /^27[A-Z]{5}\d{4}[A-Z]1Z[A-Z0-9]$/); assert.equal(row.gstin.slice(2, 12), row.pan)
+  const s = sampleData('healthy', row)
+  const emiDebit = s.bank.find((r) => /EMI LOAN/.test(r.narration))
+  assert.equal(emiDebit.debit, row.emi); assert.match(emiDebit.narration, /LOAN-B006/)
+  assert.ok(!JSON.stringify(s).includes('B001')); assert.ok(!JSON.stringify(s).includes(DATA.borrowers[0].gstin))
+  const mine = s.cibil_accounts.find((a) => /this loan/i.test(a.lender)); assert.equal(mine.emi, row.emi)
+  // the copy behaves like a healthy borrower: the code-computed facts show no returned EMIs and full history
+  const b = getBorrower('B006', { ...Object.fromEntries(Object.keys(DATA).map((k) => [k, []])), borrowers: [row], ...s })
+  assert.equal(historyMonths(b), 12)
+  assert.ok(readPack(template()).ok)
+  const bad = readPack({ borrowers: [{ borrower_id: 'B1', name: 'n', gstin: 'bad', pan: 'bad', city: 'c', sector: 's', loan_sanctioned: 1, interest_rate_pct: 1, tenure_months: 1, emi: 1, outstanding_as_on_2026_11_30: 1 }], bank: [{ borrower_id: 'ZZ', source_id: 's', txn_date: 'yesterday', narration: 'n' }] })
+  assert.ok(!bad.ok); assert.match(bad.errors.join(' '), /GSTIN/)
+  assert.ok(!readPack('nonsense').ok)
+})
+
+test('a borrower with little history is assessed as insufficient data, not an error', async () => {
+  const { getBorrower, DATA } = await import('../src/data.js')
+  const { computeFacts } = await import('../src/features.js')
+  const { ruleAssessment } = await import('../src/fallback.js')
+  const full = getBorrower('B001')
+  const keep = ['2025-12', '2026-01']
+  const thin = { ...full, gstr1: full.gstr1.filter((r) => keep.includes(`${r.return_period.slice(2)}-${r.return_period.slice(0, 2)}`)), gstr3b: [], invoices: [], cibil_monthly: full.cibil_monthly.filter((r) => keep.includes(r.month)), bank: full.bank.filter((r) => r.narration === 'OPENING BALANCE' || keep.includes(r.txn_date?.slice(0, 7))) }
+  const facts = computeFacts(thin)
+  assert.equal(ruleAssessment(facts, []).verdict, 'insufficient data')
+  const nothing = computeFacts({ ...full, gstr1: [], gstr3b: [], invoices: [], cibil_monthly: [], cibil_accounts: [], bank: [] })
+  assert.equal(ruleAssessment(nothing, []).verdict, 'insufficient data')
 })
 
 test('guideline checks trip on the planted problems and stay quiet for the healthy borrower', async () => {
@@ -275,7 +388,7 @@ test('GUIDELINES=on adds the checks to the analyst prompt', async () => {
   try { assert.ok(buildCaseFile(b, f, []).guideline_checks.some((c) => c.tripped)) } finally { delete process.env.GUIDELINES }
 })
 
-test('google sign-in: checks audience, issuer, expiry and allow-list', async () => {
+test('google sign-in: checks audience, issuer and expiry (who may enter is decided in access.js)', async () => {
   const { verifyGoogle } = await import('../src/auth.js')
   const ok = { aud: 'cid', iss: 'accounts.google.com', email_verified: 'true', exp: String(Math.floor(Date.now() / 1000) + 600), email: 'Priya@Corp.example', name: 'Priya S' }
   const f = (t, good = true) => async () => ({ ok: good, json: async () => t })
@@ -284,8 +397,6 @@ test('google sign-in: checks audience, issuer, expiry and allow-list', async () 
   await assert.rejects(() => verifyGoogle('tok', env, f({ ...ok, aud: 'other' })), /not issued for LoanGuard/)
   await assert.rejects(() => verifyGoogle('tok', env, f({ ...ok, exp: '1' })), /expired/)
   await assert.rejects(() => verifyGoogle('tok', env, f(ok, false)), /did not accept/)
-  await assert.rejects(() => verifyGoogle('tok', { ...env, ALLOWED_DOMAINS: 'bank.example' }, f(ok)), /not allowed/)
-  assert.ok(await verifyGoogle('tok', { ...env, ALLOWED_DOMAINS: 'corp.example' }, f(ok)))
   await assert.rejects(() => verifyGoogle('tok', {}, f(ok)), /not set up/)
 })
 
