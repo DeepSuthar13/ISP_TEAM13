@@ -2,8 +2,17 @@ import { useRef, useState } from 'react'
 import { api } from './api.js'
 import { go } from './ctx.js'
 import { useApp } from './ctx.js'
+import { rupees } from './bits.jsx'
 
-const blank = { name: '', loan_lakh: '', interest_rate_pct: '', tenure_months: '', emi: '', outstanding_lakh: '' }
+const blank = { name: '', loan_lakh: '', interest_rate_pct: '', tenure_months: '' }
+
+// The monthly instalment for a loan repaid in equal EMIs (reducing balance), the same formula the server uses.
+export function repayment(loanLakh, ratePct, months) {
+  const p = +loanLakh * 100000, r = +ratePct / 1200, n = Math.round(+months)
+  if (!(p > 0) || !(n > 0) || !(+ratePct >= 0) || loanLakh === '' || ratePct === '') return null
+  const emi = Math.round(r ? (p * r * (1 + r) ** n) / ((1 + r) ** n - 1) : p / n)
+  return { emi, total: emi * n, interest: emi * n - p }
+}
 const kb = (n) => (n < 1024 * 100 ? `${Math.max(1, Math.round(n / 1024))} KB` : `${(n / 1048576).toFixed(1)} MB`)
 
 // Reads the chosen files in the browser; the server works out which kind of data each one holds.
@@ -60,6 +69,7 @@ export default function AddBorrower() {
   const [busy, setBusy] = useState(false)
   const [done, setDone] = useState(null)
   const set = (k) => (e) => setF((x) => ({ ...x, [k]: e.target.value }))
+  const calc = repayment(f.loan_lakh, f.interest_rate_pct, f.tenure_months)
   const submit = async (e) => {
     e.preventDefault(); setBusy(true); setErr(null)
     try {
@@ -86,8 +96,12 @@ export default function AddBorrower() {
           <h3>The loan</h3>
           {inp('name', 'Borrower name', 'Kavya Packaging', { required: true })}
           <div className="two">{inp('loan_lakh', 'Loan amount (₹ lakh)', '40', { required: true, type: 'number', step: 'any', min: 1 })}{inp('interest_rate_pct', 'Interest rate (% a year)', '12', { required: true, type: 'number', step: 'any' })}</div>
-          <div className="two">{inp('tenure_months', 'Tenure (months)', '60', { required: true, type: 'number' })}{inp('emi', 'EMI in ₹ (blank = calculate)', '', { type: 'number' })}</div>
-          {inp('outstanding_lakh', 'Outstanding today (₹ lakh, blank = full loan)', '', { type: 'number', step: 'any' })}
+          {inp('tenure_months', 'Tenure (months)', '60', { required: true, type: 'number', min: 6, max: 360 })}
+          <div className="calc" aria-live="polite">
+            <div><span>Monthly EMI</span><b>{calc ? rupees(calc.emi) : '—'}</b></div>
+            <div><span>Total repayment</span><b>{calc ? rupees(calc.total) : '—'}</b></div>
+            <p className="muted small">{calc ? <>Includes {rupees(calc.interest)} interest over {Math.round(f.tenure_months)} months. Worked out for you from the loan amount, rate and tenure.</> : 'Fill in the loan amount, interest rate and tenure, and the EMI and total repayment are worked out for you.'}</p>
+          </div>
         </div>
         <div className="stack-col">
           <div className="ap-card">

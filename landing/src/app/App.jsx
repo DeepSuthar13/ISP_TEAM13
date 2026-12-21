@@ -47,7 +47,13 @@ export default function App() {
   const [offline, setOffline] = useState(null)
 
   const signIn = ({ token, user: u }) => { session.set(token, u); setUser(u); setChecked(true); go(u.role === 'platform' ? 'platform' : 'borrowers') }
-  const signOut = useCallback(() => { session.clear(); setUser(null); setBorrowers(null); setDecisions([]); setResults({}); go('signin') }, [])
+  // Signing out clears the session and reloads onto the sign-in page, so no page, video or voice from the old session is left behind.
+  const signOut = useCallback(() => {
+    const had = !!session.token
+    session.clear(); setUser(null); setBorrowers(null); setDecisions([]); setResults({})
+    if (typeof speechSynthesis !== 'undefined') speechSynthesis.cancel()
+    if (had) { location.replace(location.pathname + location.search + '#/signin'); location.reload() } else go('signin')
+  }, [])
   useEffect(() => { addEventListener('lg:signedout', signOut); return () => removeEventListener('lg:signedout', signOut) }, [signOut])
   useEffect(() => {
     if (!session.token) return

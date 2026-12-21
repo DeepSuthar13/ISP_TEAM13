@@ -154,7 +154,7 @@ function Sparks({ n = 140 }) {
   )
 }
 
-// The hero banknote: an original Gandhi line portrait in an oval window, like the watermark on Indian notes.
+// The hero banknote: a LoanGuard trust note with the shield emblem in its oval window.
 function BigNote({ position, scale = 1 }) {
   const ref = useRef()
   const tex = useMemo(() => bigNoteTexture(), [])

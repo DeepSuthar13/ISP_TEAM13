@@ -1,6 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { SCENE_LEN, TOTAL } from './ExplainerScene.jsx'
 import './explainer.css'
+import { hasSpeech, say, hush as voiceHush } from '../brand/voice.js'
 
 const Scene = lazy(() => import('./ExplainerScene.jsx'))
 
@@ -10,12 +11,6 @@ const CUES = [
   { t: 'Warning signs are flagged, each with its evidence.', label: 'Risk indicators found' },
   { t: 'Analysts see a clear report, and they make the decision.', label: 'Insights for analysts' },
 ]
-const hasSpeech = typeof window !== 'undefined' && 'speechSynthesis' in window
-
-function pickVoice() {
-  const v = window.speechSynthesis.getVoices()
-  return v.find((x) => /en-IN/i.test(x.lang)) || v.find((x) => /en-GB/i.test(x.lang)) || v.find((x) => /^en/i.test(x.lang)) || null
-}
 
 export default function Explainer() {
   const t = useRef(0), playing = useRef(false), talking = useRef(false)
@@ -29,15 +24,11 @@ export default function Explainer() {
 
   const speak = useCallback((i) => {
     if (!hasSpeech) return
-    window.speechSynthesis.cancel()
     talking.current = true
-    if (mutedRef.current) return
-    const u = new SpeechSynthesisUtterance(CUES[i].t)
-    const v = pickVoice(); if (v) u.voice = v
-    u.lang = v ? v.lang : 'en-IN'; u.rate = 1.12; u.pitch = 1.1
-    window.speechSynthesis.speak(u)
+    if (mutedRef.current) return voiceHush()
+    say([{ text: CUES[i].t, lang: 'en-IN', rate: 1.12, pitch: 1.1 }], { onEnd: () => { talking.current = false } })
   }, [])
-  const hush = useCallback(() => { if (hasSpeech) window.speechSynthesis.cancel(); talking.current = false }, [])
+  const hush = useCallback(() => { voiceHush(); talking.current = false }, [])
 
   useEffect(() => { const io = new IntersectionObserver(([e]) => setVisible(e.isIntersecting), { threshold: 0.15 }); io.observe(box.current); return () => io.disconnect() }, [])
   useEffect(() => { if (!visible && state === 'playing') pause() }, [visible]) // eslint-disable-line
@@ -63,7 +54,7 @@ export default function Explainer() {
   const pause = () => { playing.current = false; hush(); setState('paused') }
   const replay = () => { hush(); t.current = 0; last.current = -1; setScene(0); setProgress(0); playing.current = true; setState('playing') }
   const seek = (i) => { t.current = i * SCENE_LEN + 0.01; last.current = -1; setScene(i); setProgress(t.current / TOTAL); if (state !== 'playing') { playing.current = true; setState('playing') } }
-  const toggleMute = () => { const m = !muted; setMuted(m); mutedRef.current = m; if (m) { if (hasSpeech) window.speechSynthesis.cancel() } else if (state === 'playing') speak(scene) }
+  const toggleMute = () => { const m = !muted; setMuted(m); mutedRef.current = m; if (m) voiceHush(); else if (state === 'playing') speak(scene) }
 
   const started = state !== 'idle'
   return (

@@ -6,7 +6,7 @@ import { PALETTES, noteTexture, noteBack } from './textures.js'
 import { store } from '../tree/store.js'
 
 /* "Note-ji": an original 3D banknote character. A rounded paper body printed like a banknote (guilloche, security thread,
-   24-spoke wheel, engraved portrait medallion), a cream head with a navy LoanGuard cap, white gloves, small shoes.
+   24-spoke wheel, LoanGuard shield emblem), a cream head with a navy LoanGuard cap, white gloves, small shoes.
    `controls` is a plain object the parent can change every frame: { wave, point, cheer, talk, look:[x,y], walk }.
    Everything idles on its own (breathing, blinking, a gentle sway) and, with `follow`, the head turns to the pointer. */
 

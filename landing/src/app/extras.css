@@ -51,3 +51,10 @@
 .bv-launch b { display: block; font: 500 19px Fraunces, Georgia, serif; } .bv-launch span { font-size: 13px; opacity: 0.8; }
 @media print { .bv-launch { display: none; } }
 @media (prefers-reduced-motion: reduce) { .bv-launch__play { animation: none; } }
+
+/* Add a borrower: EMI and total repayment, worked out live from the loan details */
+.calc { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 6px; padding: 14px 16px; border-radius: 14px; background: linear-gradient(135deg, rgba(18, 184, 134, 0.08), rgba(245, 184, 61, 0.1)); border: 1px solid rgba(11, 110, 98, 0.18); }
+.calc > div { display: grid; gap: 2px; }
+.calc span { font-size: 12.5px; color: #4a6072; }
+.calc b { font-size: 22px; color: #0b2a4a; font-variant-numeric: tabular-nums; }
+.calc p { grid-column: 1 / -1; margin: 2px 0 0; }

@@ -1,40 +1,17 @@
 import * as THREE from 'three'
-import { PORTRAIT } from '../brand/portrait.js'
 import { drawRupee } from '../brand/rupee.js'
 
 /* Procedural textures, drawn once on a canvas: a banknote-style face (guilloche lines, security thread, a 24-spoke wheel,
-   an oval portrait medallion) used on the mascots' bodies, and small label cards for the explainer.
+   an oval window with the LoanGuard shield emblem) used on the mascots' bodies, and small label cards for the explainer.
    They are LoanGuard "sample notes": original artwork, not a copy of any real note. */
-
-/* The portrait: a public-domain photograph of Mahatma Gandhi (Elliott & Fry, London, 1931, via Wikimedia Commons; see
-   public/CREDITS.md). It loads in the background; until it arrives the notes show the line drawing, then repaint. */
-let photo = null
-const repaint = []
-if (typeof Image !== 'undefined') {
-  const img = new Image()
-  img.onload = () => { photo = img; repaint.splice(0).forEach((f) => f()) }
-  img.src = import.meta.env.BASE_URL + 'gandhi-1931.jpg'
-}
 
 const cache = new Map()
 const make = (key, w, h, draw, repeat) => {
   if (cache.has(key)) return cache.get(key)
   const c = document.createElement('canvas'); c.width = w; c.height = h
-  const g = c.getContext('2d')
-  draw(g, w, h)
+  draw(c.getContext('2d'), w, h)
   const t = new THREE.CanvasTexture(c); t.anisotropy = 8; t.colorSpace = THREE.SRGBColorSpace
-  if (!photo) repaint.push(() => { g.clearRect(0, 0, w, h); draw(g, w, h); t.needsUpdate = true })
   cache.set(key, t); return t
-}
-
-// The photograph, toned like an engraving in the note's ink colour, centred where the line drawing would sit.
-function drawPhoto(g, cx, cy, width, ink) {
-  const pw = width * 1.06, ph = pw * (photo.height / photo.width)
-  g.save()
-  g.drawImage(photo, cx - pw / 2, cy - 22 - ph / 2, pw, ph)
-  g.globalCompositeOperation = 'multiply'; g.globalAlpha = 0.28; g.fillStyle = ink
-  g.fillRect(cx - pw / 2, cy - 22 - ph / 2, pw, ph)
-  g.restore()
 }
 
 export const PALETTES = {
@@ -43,22 +20,22 @@ export const PALETTES = {
   indigo: { bg0: '#eef0ff', bg1: '#c9d0fb', ink: '#3b46b3', deep: '#1b2260', accent: '#f5b83d' },
 }
 
-// Draws the engraved portrait (line art from brand/portrait.js) inside an oval.
-export function drawPortrait(g, cx, cy, width, ink, paper = 'rgba(255,255,255,0.55)') {
-  if (photo) return drawPhoto(g, cx, cy, width, ink)
+// The LoanGuard emblem for the note's oval window: fine guilloche rings, a green shield and a white rupee sign.
+const SHIELD = 'M0 -78 L62 -54 V2 Q62 52 0 82 Q-62 52 -62 2 V-54 Z'
+export function drawEmblem(g, cx, cy, width, ink) {
   const k = width / 200
-  g.save()
-  g.translate(cx - 100 * k, cy - 120 * k); g.scale(k, k)
-  g.lineCap = 'round'; g.lineJoin = 'round'
-  g.strokeStyle = ink; g.lineWidth = 2.1
-  g.fillStyle = paper
-  const head = new Path2D(PORTRAIT.lines[0]); g.fill(head)
-  g.fill(new Path2D(PORTRAIT.shawl))
-  g.globalAlpha = 0.9
-  for (const d of PORTRAIT.lines) g.stroke(new Path2D(d))
-  g.globalAlpha = 0.55; g.lineWidth = 1.1
-  for (const d of PORTRAIT.hatch) g.stroke(new Path2D(d))
+  g.save(); g.translate(cx, cy); g.scale(k, k)
+  g.strokeStyle = ink; g.lineWidth = 1.1; g.globalAlpha = 0.3
+  for (let r = 92; r <= 140; r += 8) { g.beginPath(); g.ellipse(0, 0, r, r * 1.25, 0, 0, 7); g.stroke() }
+  g.globalAlpha = 1
+  const sh = new Path2D(SHIELD)
+  const gr = g.createLinearGradient(0, -78, 0, 82); gr.addColorStop(0, '#1fd1a0'); gr.addColorStop(1, '#0b6e62')
+  g.shadowColor = 'rgba(11,42,74,0.25)'; g.shadowBlur = 14; g.shadowOffsetY = 6
+  g.fillStyle = gr; g.fill(sh); g.shadowColor = 'transparent'
+  g.lineWidth = 5; g.strokeStyle = ink; g.stroke(sh)
+  g.lineWidth = 2; g.strokeStyle = 'rgba(255,255,255,0.6)'; g.save(); g.scale(0.84, 0.84); g.stroke(sh); g.restore()
   g.restore()
+  drawRupee(g, cx, cy + 2 * k, 92 * k, '#ffffff', 12)
 }
 
 function rosette(g, cx, cy, R, ink, alpha) {
@@ -98,11 +75,11 @@ export const noteTexture = (name = 'teal') => make('note-' + name, 512, 768, (g,
   // security thread
   g.fillStyle = 'rgba(255,255,255,0.7)'; g.fillRect(88, 28, 12, h - 56)
   g.fillStyle = P.deep; for (let y = 40; y < h - 50; y += 26) g.fillRect(91, y, 6, 12)
-  // portrait medallion
+  // emblem window
   g.save(); g.beginPath(); g.ellipse(w / 2 + 14, 352, 150, 196, 0, 0, 7); g.clip()
   const m = g.createRadialGradient(w / 2 + 14, 330, 20, w / 2 + 14, 352, 200); m.addColorStop(0, 'rgba(255,255,255,0.9)'); m.addColorStop(1, 'rgba(255,255,255,0.25)')
   g.fillStyle = m; g.fillRect(0, 0, w, h)
-  drawPortrait(g, w / 2 + 14, 372, 300, P.deep, 'rgba(255,255,255,0.5)')
+  drawEmblem(g, w / 2 + 14, 352, 300, P.deep)
   g.restore()
   g.strokeStyle = P.ink; g.lineWidth = 6; g.beginPath(); g.ellipse(w / 2 + 14, 352, 154, 200, 0, 0, 7); g.stroke()
   g.lineWidth = 1.4; g.beginPath(); g.ellipse(w / 2 + 14, 352, 164, 210, 0, 0, 7); g.stroke()
@@ -118,7 +95,7 @@ export const noteTexture = (name = 'teal') => make('note-' + name, 512, 768, (g,
   g.fillStyle = P.accent; g.beginPath(); g.arc(w - 74, 84, 22, 0, 7); g.fill(); g.strokeStyle = P.deep; g.lineWidth = 2; g.stroke(); drawRupee(g, w - 74, 86, 28, P.deep, 11)
 })
 
-// A large landscape note for the hero: the portrait is the hero of it (1024 x 480).
+// A large landscape note for the hero, with the LoanGuard emblem in its window (1024 x 480).
 export const bigNoteTexture = () => make('bignote', 1024, 480, (g, w, h) => {
   const bg = g.createLinearGradient(0, 0, w, h); bg.addColorStop(0, '#f2fbf6'); bg.addColorStop(0.55, '#d7f1e6'); bg.addColorStop(1, '#f9e7c4')
   g.fillStyle = bg; g.fillRect(0, 0, w, h)
@@ -128,12 +105,12 @@ export const bigNoteTexture = () => make('bignote', 1024, 480, (g, w, h) => {
   // security thread
   g.fillStyle = 'rgba(255,255,255,0.75)'; g.fillRect(470, 26, 14, h - 52)
   g.fillStyle = '#0b3d4a'; for (let y = 40; y < h - 40; y += 28) g.fillRect(473, y, 8, 14)
-  // portrait window
+  // emblem window
   const cx = 690, cy = 240
   g.save(); g.beginPath(); g.ellipse(cx, cy, 150, 190, 0, 0, 7); g.clip()
   const m = g.createRadialGradient(cx, cy - 30, 20, cx, cy, 210); m.addColorStop(0, '#ffffff'); m.addColorStop(1, 'rgba(255,255,255,0.35)')
   g.fillStyle = m; g.fillRect(0, 0, w, h)
-  drawPortrait(g, cx, cy + 24, 300, '#173a35', 'rgba(255,255,255,0.65)')
+  drawEmblem(g, cx, cy, 290, '#0b3d4a')
   g.restore()
   g.strokeStyle = '#0b6e62'; g.lineWidth = 7; g.beginPath(); g.ellipse(cx, cy, 154, 194, 0, 0, 7); g.stroke()
   g.lineWidth = 1.5; g.beginPath(); g.ellipse(cx, cy, 166, 206, 0, 0, 7); g.stroke()

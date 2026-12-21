@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect, useState } from 'react'
 import { useRef } from 'react'
 import { motion, useScroll, useTransform, useSpring } from 'framer-motion'
 import Logo from '../brand/Logo.jsx'
-import { PortraitSeal, Floaters } from '../brand/Flourish.jsx'
+import { Seal, Floaters } from '../brand/Flourish.jsx'
 import Intro from '../intro/Intro.jsx'
 import { Head, fly, stagger, item, useScrollLean, RupeeRail, ScrollBuddy } from './scrollfx.jsx'
 import Explainer from '../explainer/Explainer.jsx'
@@ -221,7 +221,7 @@ function Page() {
         </section>
 
         <section className="section final" id="demo">
-          <PortraitSeal style={{ rotate: sealSpin }} />
+          <Seal style={{ rotate: sealSpin }} />
           <motion.div {...inView()}>
             <h2 className="h2">See every loan before it becomes a problem.</h2>
             <p className="sub">Built for risk teams at banks and NBFCs that need an early-warning system for small business loans.</p>

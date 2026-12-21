@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import Logo from '../brand/Logo.jsx'
 import { RUPEE_D } from '../brand/rupee.js'
+import { hush, say } from '../brand/voice.js'
 import './intro.css'
 
 const Scene = lazy(() => import('./IntroScene.jsx'))
@@ -27,18 +28,6 @@ function useTyped(text) {
   return text.slice(0, n)
 }
 
-function say(lines) {
-  if (!('speechSynthesis' in window)) return
-  const voices = speechSynthesis.getVoices()
-  speechSynthesis.cancel()
-  for (const [text, lang] of lines) {
-    const u = new SpeechSynthesisUtterance(text)
-    const v = voices.find((x) => x.lang?.toLowerCase().startsWith(lang.toLowerCase())) || voices.find((x) => /^en-IN/i.test(x.lang))
-    if (v) u.voice = v
-    u.lang = v ? v.lang : lang; u.rate = 1; u.pitch = 1.05
-    speechSynthesis.speak(u)
-  }
-}
 
 function Burst() {
   const coins = useRef(Array.from({ length: 22 }, (_, i) => {
@@ -83,13 +72,13 @@ export default function Intro({ onReveal, onDone }) {
   useEffect(() => { document.documentElement.classList.add('intro-lock'); return () => { document.documentElement.classList.remove('intro-lock'); timers.current.forEach(clearTimeout) } }, [])
   useEffect(() => { if (step !== 'ask') return; const id = setInterval(() => setQ((k) => (k + 1) % QUESTIONS.length), 5200); return () => clearInterval(id) }, [step])
 
-  const leave = (now) => { setStep('leave'); onReveal(); at(now ? 0 : 900, onDone) }
+  const leave = (now) => { if (now) hush(); setStep('leave'); onReveal(); at(now ? 0 : 900, onDone) }
   const go = () => {
     if (reduce) { setStep('welcome'); at(2200, () => leave()); return }
     clock.current = { phase: 'go', start: performance.now() }
     setStep('count'); setCount('3')
     at(667, () => setCount('2')); at(1333, () => setCount('1')); at(2000, () => setCount('Lift-off!'))
-    at(3000, () => { setCount(null); setStep('welcome'); say([['Namaste! Welcome to LoanGuard.', 'en-IN'], ['लोनगार्ड में आपका स्वागत है', 'hi-IN']]) })
+    at(3000, () => { setCount(null); setStep('welcome'); say([{ text: 'Namaste! Welcome to LoanGuard.', lang: 'en-IN', pitch: 1.05 }, { text: 'लोनगार्ड में आपका स्वागत है', lang: 'hi-IN', pitch: 1.05 }]) })
     at(7600, () => leave())
   }
 

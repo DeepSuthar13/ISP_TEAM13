@@ -3,11 +3,10 @@ import { createPortal } from 'react-dom'
 import { AnimatePresence, motion } from 'framer-motion'
 import { buildScenes, iconFor, TONE } from './scenes.js'
 import { RUPEE_D } from '../brand/rupee.js'
+import { hasSpeech, say, hush as voiceHush } from '../brand/voice.js'
 import './video.css'
 
 const MascotPane = lazy(() => import('./MascotPane.jsx'))
-const hasSpeech = typeof window !== 'undefined' && 'speechSynthesis' in window
-const pickVoice = () => { const v = speechSynthesis.getVoices(); return v.find((x) => /en-IN/i.test(x.lang)) || v.find((x) => /en-GB/i.test(x.lang)) || v.find((x) => /^en/i.test(x.lang)) || null }
 const sp = { type: 'spring', stiffness: 170, damping: 18 }
 
 /* ---------- scene visuals ---------- */
@@ -136,15 +135,11 @@ export default function BorrowerVideo({ result, onClose }) {
 
   const speak = useCallback((k) => {
     if (!hasSpeech) return
-    speechSynthesis.cancel(); shared.current.talking = true
-    if (mutedRef.current) return
-    const u = new SpeechSynthesisUtterance(scenes[k].say)
-    const v = pickVoice(); if (v) u.voice = v
-    u.lang = v ? v.lang : 'en-IN'; u.rate = 1.05
-    u.onend = () => { shared.current.talking = false }
-    speechSynthesis.speak(u)
+    shared.current.talking = true
+    if (mutedRef.current) return voiceHush()
+    say([{ text: scenes[k].say, lang: 'en-IN', rate: 1.05 }], { onEnd: () => { shared.current.talking = false } })
   }, [scenes])
-  const hush = () => { if (hasSpeech) speechSynthesis.cancel(); shared.current.talking = false }
+  const hush = () => { voiceHush(); shared.current.talking = false }
 
   useEffect(() => {
     shared.current.playing = state === 'playing'
@@ -163,9 +158,10 @@ export default function BorrowerVideo({ result, onClose }) {
     return () => cancelAnimationFrame(raf)
   }, [state, scenes, total, speak])
   useEffect(() => {
-    const key = (e) => { if (e.key === 'Escape') close(); if (e.key === ' ') { e.preventDefault(); toggle() } }
-    addEventListener('keydown', key); return () => { removeEventListener('keydown', key); hush() }
+    const key = (e) => { if (e.key === 'Escape') close(); if (e.key === ' ' && !e.target.closest?.('button, input, textarea')) { e.preventDefault(); toggle() } }
+    addEventListener('keydown', key); return () => removeEventListener('keydown', key)
   })
+  useEffect(() => () => voiceHush(), [])   // closing the video always silences it
 
   const close = () => { hush(); onClose() }
   const toggle = () => { if (state === 'playing') { hush(); setState('paused') } else if (state === 'done') replay(); else { speak(i); setState('playing') } }
