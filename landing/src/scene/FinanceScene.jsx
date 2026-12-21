@@ -157,8 +157,14 @@ function Cast({ variant }) {
   })
   return (
     <group>
-      <Mascot palette="teal" controls={guide} follow position={[0.15, -0.95, 1.7]} scale={0.78} />
-      <Mascot palette="saffron" accessory="magnifier" controls={analyst} follow position={[-2.2, -1.25, 1.2]} rotation={[0, 0.3, 0]} scale={0.56} phase={1.7} />
+      {variant === 'auth' ? (
+        <Mascot palette="teal" controls={guide} follow position={[-1.6, 0.9, 1.7]} scale={0.6} />
+      ) : (
+        <>
+          <Mascot palette="teal" controls={guide} follow position={[0.15, -0.95, 1.7]} scale={0.78} />
+          <Mascot palette="saffron" accessory="magnifier" controls={analyst} follow position={[-2.2, -1.25, 1.2]} rotation={[0, 0.3, 0]} scale={0.56} phase={1.7} />
+        </>
+      )}
       <Rupee3D position={[-0.25, 2.5, 0.3]} scale={0.95} />
       <Rupee3D position={[3.1, 2.2, -0.6]} scale={0.5} color="#e7a21e" phase={2} />
     </group>

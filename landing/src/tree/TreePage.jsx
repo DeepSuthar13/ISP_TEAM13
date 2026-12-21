@@ -2,6 +2,8 @@ import { lazy, Suspense, useEffect, useState } from 'react'
 import { useRef } from 'react'
 import { motion, useScroll, useTransform, useSpring } from 'framer-motion'
 import Logo from '../brand/Logo.jsx'
+import { PortraitSeal, Floaters } from '../brand/Flourish.jsx'
+import Explainer from '../explainer/Explainer.jsx'
 import { Cursor, Magnetic, Tilt, usePointerInput, useLetterField } from './ui.jsx'
 
 const FinanceScene = lazy(() => import('../scene/FinanceScene.jsx'))
@@ -90,6 +92,7 @@ export default function TreePage() {
       </motion.header>
 
       <main>
+        <Floaters />
         <section className="hero" id="top">
           <div className="hero__copy">
             <motion.p className="eyebrow" {...rise(0.25)}>AI early-warning for MSME lending</motion.p>
@@ -138,6 +141,7 @@ export default function TreePage() {
             <p className="eyebrow">How it works</p>
             <h2 className="h2">From raw filings to a decision, in four steps</h2>
           </motion.div>
+          <Explainer />
           <div className="steps">
             {STEPS.map((s, i) => (
               <Tilt className="card" key={s.n} {...inView(i * 0.08)}>
@@ -211,6 +215,7 @@ export default function TreePage() {
         </section>
 
         <section className="section final" id="demo">
+          <PortraitSeal />
           <motion.div {...inView()}>
             <h2 className="h2">See every loan before it becomes a problem.</h2>
             <p className="sub">Built for risk teams at banks and NBFCs that need an early-warning system for small business loans.</p>

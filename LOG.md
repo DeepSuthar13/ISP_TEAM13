@@ -14,3 +14,9 @@
 - **Built:** neural-tree landing page and a working console website (all wireframe screens); the agent in `agent/` (Haiku reader, Sonnet-medium analyst, server, tests, scoring against the answer sheet)
 - **Stuck on:** the live Claude API could not be tested here (no key), so it is tested against a fake server only
 - **Decided:** the AI judges with no thresholds and gives one of four verdicts (safe, suspicious, concerning, insufficient data); it never advises an action and a person decides (see `docs/adr/0001-ai-judges-without-thresholds.md`)
+
+# Session 4 (visual redesign)
+
+- **Built:** an original LoanGuard logo and favicon; 3D banknote-style mascots and a gold rupee sign in the hero and sign-in scene; a 15-second animated "How it works" explainer (real-time 3D, with play, pause, replay, scene markers, subtitles and optional browser voice narration); scroll-drifting coins, a banknote-style portrait watermark and small motion touches. The whole site stays on the light theme.
+- **Stuck on:** nothing blocking. The narration uses the browser's built-in voice, so how it sounds depends on the device. It could not be heard or tried on a real GPU here.
+- **Decided:** only the look changed. No sign-in, upload, analysis or database behaviour was touched. The note artwork is original line art labelled as a sample, not copied from any real banknote.

@@ -5,7 +5,7 @@ import { api } from './api.js'
 import { useApp, go } from './ctx.js'
 import { AttachData } from './add.jsx'
 import { Badges } from './borrowers.jsx'
-import { Card, DECISIONS, LabelChip, LABELS, RunPanel, StackedBar, Stepper, TrendChart, VerdictChip, VERDICTS, dayName, decisionText, lakh, monthName, rupees } from './bits.jsx'
+import { Card, DECISIONS, LabelChip, LABELS, RunPanel, StackedBar, Stepper, VerdictChip, VERDICTS, dayName, decisionText, lakh, monthName, rupees } from './bits.jsx'
 
 const STEPS = [
   { key: 'data', label: 'Data' },

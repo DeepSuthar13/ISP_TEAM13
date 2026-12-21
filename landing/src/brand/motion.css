@@ -1,0 +1,25 @@
+/* Motion and depth polish, layered over the light theme. Everything here is decorative and switched off for reduced motion. */
+.floaters { position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; }
+.fcoin { position: absolute; filter: drop-shadow(0 14px 14px rgba(120, 80, 10, 0.28)); opacity: 0.85; }
+.seal { position: absolute; color: #0b2a4a; opacity: 0.1; pointer-events: none; }
+.final { position: relative; overflow: hidden; isolation: isolate; }
+.final > * { position: relative; z-index: 1; }
+.final .seal { z-index: 0; left: 0; right: 0; margin: auto; top: 50%; transform: translateY(-50%); width: min(520px, 90vw); height: auto; opacity: 0.07; }
+
+/* buttons: a soft sheen sweeps across on hover */
+.btn { position: relative; overflow: hidden; }
+.btn::after { content: ''; position: absolute; inset: 0; background: linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, 0.55) 48%, transparent 66%); transform: translateX(-120%); transition: transform 0.7s cubic-bezier(0.16, 1, 0.3, 1); pointer-events: none; }
+.btn:hover::after { transform: translateX(120%); }
+
+/* verdict chips: "concerning" breathes, so it draws the eye first */
+.chip.v-concern { animation: chip-breathe 2.8s ease-in-out infinite; }
+@keyframes chip-breathe { 0%, 100% { box-shadow: 0 0 0 0 rgba(232, 87, 63, 0.35); } 50% { box-shadow: 0 0 0 7px rgba(232, 87, 63, 0); } }
+
+/* console nav links and cards */
+.ap-card { transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.35s, border-color 0.35s; }
+.ap-card:hover { border-color: rgba(18, 184, 134, 0.35); }
+
+@media (prefers-reduced-motion: reduce) {
+  .fcoin, .chip.v-concern, .btn::after { animation: none !important; transition: none !important; }
+  .floaters { display: none; }
+}
