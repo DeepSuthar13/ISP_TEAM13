@@ -5,10 +5,8 @@ import * as THREE from 'three'
 import { store } from '../tree/store.js'
 import Mascot from '../mascot/Mascot.jsx'
 import Rupee3D from '../mascot/Rupee3D.jsx'
-import Rocket from '../mascot/Rocket.jsx'
 import { bigNoteTexture } from '../mascot/textures.js'
 import { drawRupee } from '../brand/rupee.js'
-if (import.meta.env.DEV && typeof window !== 'undefined') window.__lgStore = store   // lets the dev screenshots pause the launch
 
 /* A light, finance-themed 3D scene: gold coins, a rising bar chart with a trend arrow, a shield,
    orbit rings and soft floating bubbles. Reacts to the pointer, to scrolling and to clicks. */
@@ -178,62 +176,30 @@ function BigNote({ position, scale = 1 }) {
   )
 }
 
-const ease3 = (v) => 1 - Math.pow(1 - Math.min(1, Math.max(0, v)), 3)
 const easeBack = (v) => { v = Math.min(1, Math.max(0, v)); const c = 1.5; return 1 + (c + 1) * Math.pow(v - 1, 3) + c * Math.pow(v - 1, 2) }
-const PAD = -0.78
 
 function Cast({ variant }) {
-  const guide = useRef({ wave: 0, talk: 0, cheer: 0 }).current, analyst = useRef({ point: 0, cheer: 0 }).current
-  const rocket = useRef({ thrust: 0, shake: 0, y: 0, rider: false, wave: 1, cheer: 0 }).current
-  const guideG = useRef(), rocketG = useRef()
+  const guide = useRef({ wave: 0 }).current, analyst = useRef({ point: 0 }).current
   const hero = variant !== 'auth'
   useFrame((st) => {
     const t = st.clock.elapsedTime
-    const L = store.launch, e = L.freeze ?? (performance.now() - L.start) / 1000
-    const phase = hero ? L.phase : 'ask'
-    guide.wave = (t % 9) < 2.6 ? 1 : 0
-    guide.talk = phase === 'ask' && hero && t > 2.6 && (t % 9) > 3 && (t % 9) < 5.5 ? 1 : 0
+    guide.wave = (t % 9) < 2.6 ? 1 : 0          // waves hello every few seconds
     analyst.point = (t % 12) > 6 && (t % 12) < 9 ? 1 : 0
-    analyst.cheer = 0
-    let gs = 1, gy = 0, ry = -9, show = false
-    rocket.thrust = 0; rocket.shake = 0; rocket.rider = false; rocket.wave = 1; rocket.cheer = 0
-    if (phase === 'go') {
-      show = true
-      guide.cheer = e < 1.05 ? 1 : 0
-      ry = e < 1 ? -7 + (PAD + 7) * easeBack(e) : e < 3.3 ? PAD : PAD + 0.5 * (e - 3.3) + 2.4 * Math.pow(e - 3.3, 2)
-      rocket.thrust = e < 1 ? 0.55 : e < 1.3 ? 0.08 : e < 3.3 ? 0.2 + 0.5 * ((e - 1.3) / 2) : 1.35
-      rocket.shake = e < 1.3 ? 0 : e < 3.3 ? (e - 1.3) / 2 : 0.6
-      rocket.rider = e > 1.15
-      rocket.cheer = e > 3.3 ? 1 : 0; rocket.wave = e > 3.3 ? 0 : 1
-      gy = e < 1 ? 0 : 0.9 * ease3((e - 1) / 0.3); gs = e < 1 ? 1 : 1 - ease3((e - 1) / 0.25)
-      analyst.cheer = e > 3.3 ? 1 : 0
-    } else if (phase === 'gone') {
-      gs = 0
-    } else if (phase === 'land') {
-      show = e < 3.4
-      ry = e < 1.8 ? 8 - (8 - PAD) * ease3(e / 1.8) : e < 2.3 ? PAD : PAD - 7 * Math.pow(Math.min(1, (e - 2.3) / 1.1), 2)
-      rocket.thrust = e < 1.8 ? 0.45 * (1 - e / 1.8) + 0.1 : 0
-      rocket.rider = e < 2.0
-      gs = e < 2.0 ? 0 : easeBack((e - 2.0) / 0.45); gy = e < 2.0 ? 0.6 : 0.6 * (1 - ease3((e - 2.0) / 0.45))
-      guide.cheer = e > 2.0 && e < 3.2 ? 1 : 0
-    }
-    if (phase !== 'go' && phase !== 'land') guide.cheer = 0
-    if (guideG.current) { guideG.current.visible = gs > 0.01; guideG.current.scale.setScalar(Math.max(0.001, gs)); guideG.current.position.y = gy }
-    if (rocketG.current) { rocketG.current.visible = show; rocketG.current.position.y = ry; rocket.y = ry }
   })
   return (
     <group>
-      {variant === 'auth' ? (
-        <Mascot palette="teal" controls={guide} follow position={[-1.6, 0.9, 1.7]} scale={0.6} />
-      ) : (
+      {hero ? (
         <>
-          <group ref={guideG}><Mascot palette="teal" controls={guide} follow position={[0.15, -0.95, 1.7]} scale={0.78} /></group>
-          <group ref={rocketG} position={[0.15, -9, 1.7]} visible={false} scale={0.95}><Rocket ctl={rocket} /></group>
+          <Mascot palette="teal" controls={guide} follow position={[0.15, -0.95, 1.7]} scale={0.78} />
           <Mascot palette="saffron" accessory="magnifier" controls={analyst} follow position={[-2.2, -1.25, 1.2]} rotation={[0, 0.3, 0]} scale={0.56} phase={1.7} />
           <BigNote position={[-2.6, 0.75, 1.9]} scale={1.18} />
         </>
+      ) : (
+        <>
+          <Mascot palette="teal" controls={guide} follow position={[-1.6, 0.9, 1.7]} scale={0.6} />
+          <Rupee3D position={[-0.25, 2.5, 0.3]} scale={0.95} />
+        </>
       )}
-      {!hero && <Rupee3D position={[-0.25, 2.5, 0.3]} scale={0.95} />}
       <Rupee3D position={[3.1, 2.2, -0.6]} scale={0.5} color="#e7a21e" phase={2} />
     </group>
   )

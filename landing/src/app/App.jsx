@@ -124,7 +124,7 @@ export default function App() {
               <a className={page === 'borrowers' ? 'on' : ''} href="#/borrowers">Borrowers</a>
               <a className={page === 'decisions' ? 'on' : ''} href="#/decisions">Decisions</a>
               {role === 'admin' && <a className={page === 'team' ? 'on' : ''} href="#/team">Team</a>}</>}
-            <a href="./index.html">About</a>
+            <a href="./index.html#top">About</a>
           </nav>
           <div className="ap-user">{user.picture && <img className="user-avatar" src={user.picture} alt="" referrerPolicy="no-referrer" />}<div className="who"><b>{user.name}</b><span>{role === 'platform' ? 'LoanGuard administrator' : user.org?.demo ? role : `${role} · ${user.org?.name}`}</span><button onClick={signOut}>Sign out</button></div></div>
         </header>

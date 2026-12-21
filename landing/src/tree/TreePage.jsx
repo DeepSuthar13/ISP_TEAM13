@@ -3,7 +3,7 @@ import { useRef } from 'react'
 import { motion, useScroll, useTransform, useSpring } from 'framer-motion'
 import Logo from '../brand/Logo.jsx'
 import { PortraitSeal, Floaters } from '../brand/Flourish.jsx'
-import Launch from './Launch.jsx'
+import Intro from '../intro/Intro.jsx'
 import { Head, fly, stagger, item, useScrollLean, RupeeRail, ScrollBuddy } from './scrollfx.jsx'
 import Explainer from '../explainer/Explainer.jsx'
 import { Cursor, Magnetic, Tilt, usePointerInput, useLetterField } from './ui.jsx'
@@ -55,7 +55,22 @@ const VERDICTS = [
   { k: 'insufficient data', c: 'v-na', d: 'Data is missing or too unreliable to judge' },
 ]
 
+// The About page opens with the rocket intro, unless the link points to a section (#how, #top, …) or 3D is unavailable.
 export default function TreePage() {
+  const [intro, setIntro] = useState(() => {
+    if (location.hash) return false
+    try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')) } catch { return false }
+  })
+  const [page, setPage] = useState(!intro)
+  return (
+    <>
+      {page && <Page />}
+      {intro && <Intro onReveal={() => setPage(true)} onDone={() => setIntro(false)} />}
+    </>
+  )
+}
+
+function Page() {
   const [webgl, setWebgl] = useState(true)
   useEffect(() => {
     try {
@@ -134,7 +149,6 @@ export default function TreePage() {
             <span className="hint--coarse">Tap anywhere to spin the coins and pulse the chart</span>
           </motion.p>
           <motion.div className="scrollhint" {...rise(2)} aria-hidden="true"><span /></motion.div>
-          {webgl && <Launch />}
         </section>
 
         <motion.div className="marquee" aria-hidden="true" style={{ skewX: lean }}>
