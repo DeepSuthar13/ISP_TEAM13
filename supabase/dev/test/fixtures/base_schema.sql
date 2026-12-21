@@ -14,8 +14,8 @@ create table borrowers (
   constraint borrowers_name_key unique (name)
 );
 create table gstr1_invoices (
-  source_id text primary key, borrower_id text references borrowers, gstin text,
-  return_period text check (return_period ~ '^[0-9]{6}$'), invoice_no text, invoice_date date,
+  source_id text primary key, borrower_id text not null references borrowers, gstin text not null,
+  return_period text not null check (return_period ~ '^[0-9]{6}$'), invoice_no text, invoice_date date,
   supply_type text check (supply_type in ('B2B','B2C','EXPORT')), buyer_name text, buyer_gstin text, place_of_supply text,
   taxable_value numeric(14,2), igst numeric(14,2), cgst numeric(14,2), sgst numeric(14,2), invoice_value numeric(14,2)
 );
@@ -27,18 +27,18 @@ create table gstr1_summary (
   unique (borrower_id, return_period)
 );
 create table gstr3b (
-  source_id text primary key, borrower_id text references borrowers, gstin text, return_period text check (return_period ~ '^[0-9]{6}$'),
-  filing_status text check (filing_status in ('FILED','FILED_LATE','NOT_FILED')), filing_date date, due_date date not null,
+  source_id text primary key, borrower_id text not null references borrowers, gstin text not null, return_period text not null check (return_period ~ '^[0-9]{6}$'),
+  filing_status text not null check (filing_status in ('FILED','FILED_LATE','NOT_FILED')), filing_date date, due_date date not null,
   outward_taxable_value numeric(14,2), igst numeric(14,2), cgst numeric(14,2), sgst numeric(14,2),
   itc_claimed numeric(14,2), tax_paid_cash numeric(14,2), late_fee numeric(14,2),
   unique (borrower_id, return_period)
 );
 create table bank_statement (
-  source_id text primary key, borrower_id text references borrowers, account_no text, txn_date date, narration text,
+  source_id text primary key, borrower_id text not null references borrowers, account_no text not null, txn_date date not null, narration text not null,
   mode text, reference text, debit numeric(16,2), credit numeric(16,2), balance numeric(16,2)
 );
 create table cibil_accounts (
-  source_id text primary key, borrower_id text references borrowers, pan text, report_date date, cibil_score int,
+  source_id text primary key, borrower_id text not null references borrowers, pan text not null, report_date date not null, cibil_score int not null,
   lender text, loan_type text, sanctioned numeric(14,2), outstanding numeric(14,2), emi numeric(14,2),
   days_past_due int, status text, repayment_history_12m_dpd text
 );

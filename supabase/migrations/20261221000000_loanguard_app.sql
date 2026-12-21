@@ -51,12 +51,20 @@ create index if not exists borrowers_org on borrowers (org_id);
 -- PAN and GSTIN are optional when an officer adds a borrower; a data file can fill them in later.
 alter table borrowers alter column gstin drop not null;
 alter table borrowers alter column pan   drop not null;
--- optional columns of the data tables (an uploaded file may not have them)
-alter table bank_statement alter column account_no drop not null;
-alter table bank_statement alter column mode       drop not null;
-alter table bank_statement alter column reference  drop not null;
-alter table gstr3b         alter column filing_date drop not null;
-alter table gstr1_summary  alter column filing_date drop not null;
+-- Uploaded files may leave many columns empty (PAN or GSTIN of a borrower who has none on file, a filing date for a missed return...).
+-- So every column of the six data tables may be empty, except the ids that tie a row to its borrower and the one date a GSTR-3B must have.
+do $$
+declare r record;
+begin
+  for r in
+    select c.table_name, c.column_name from information_schema.columns c
+    where c.table_schema = 'public' and c.is_nullable = 'NO'
+      and c.table_name in ('gstr1_summary', 'gstr1_invoices', 'gstr3b', 'bank_statement', 'cibil_accounts', 'cibil_monthly')
+      and c.column_name not in ('source_id', 'borrower_id') and not (c.table_name = 'gstr3b' and c.column_name = 'due_date')
+  loop
+    execute format('alter table %I alter column %I drop not null', r.table_name, r.column_name);
+  end loop;
+end $$;
 
 -- The name used to be unique across the whole table. Now it is unique inside one NBFC only.
 do $$
