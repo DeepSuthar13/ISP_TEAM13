@@ -159,11 +159,11 @@ export const server = http.createServer(async (req, res) => {
       if (path === '/api/borrowers' && req.method === 'POST') {
         if (!only('admin')) return
         const b = await readBody(req)
-        const f = readForm(b, { allowBlankIds: !!b.sample })
+        const f = readForm(b)
         if (!f.ok) return send(res, 400, { error: f.errors.join(' ') })
         const id = store.nextBorrowerId(org)
         const row = borrowerRow(id, f.value)
-        if (data().borrowers.some((x) => x.gstin === row.gstin)) return send(res, 409, { error: 'A borrower with this GSTIN is already on file.' })
+        if (b.gstin && data().borrowers.some((x) => x.gstin === row.gstin)) return send(res, 409, { error: 'A borrower with this GSTIN is already on file.' })
         const pack = { borrowers: [{ ...row, data_source: b.sample ? `sample:${b.sample}` : 'awaiting feed', added_by: user.email, added_at: new Date().toISOString() }] }
         if (b.sample) { try { Object.assign(pack, sampleData(b.sample, row)) } catch (e) { return send(res, 400, { error: e.message }) } }
         store.save(org, pack)

@@ -8,7 +8,7 @@ import { Badges } from './borrowers.jsx'
 import { Card, DECISIONS, LabelChip, LABELS, RunPanel, StackedBar, Stepper, TrendChart, VerdictChip, VERDICTS, dayName, decisionText, lakh, monthName, rupees } from './bits.jsx'
 
 const STEPS = [
-  { key: 'data', label: 'Data received' },
+  { key: 'data', label: 'Data' },
   { key: 'transactions', label: 'Transactions', agent: 1 },
   { key: 'analysis', label: 'Assessment', agent: 2 },
   { key: 'report', label: 'Report', agent: 2 },
@@ -52,7 +52,7 @@ export default function Case({ id, step }) {
         <div>
           <a className="back" href="#/borrowers">← All borrowers</a>
           <h1>{b.name}</h1>
-          <p className="muted">{id} · {b.sector}, {b.city} · Loan {lakh(b.loan_lakh, 0)} · December 2026 check</p>
+          <p className="muted">{[id, [b.sector, b.city].filter(Boolean).join(', '), `Loan ${lakh(b.loan_lakh, 0)}`, 'December 2026 check'].filter(Boolean).join(' · ')}</p>
           <Badges b={b} />
         </div>
         {waiting ? <span className="chip v-none chip--big">waiting for data</span> : failed ? <span className="chip v-fail chip--big">Could not assess</span> : verdict ? <span className="verdictpill">Assessment <VerdictChip v={verdict} big /></span> : <span className="chip v-none chip--big">not analysed yet</span>}
@@ -112,7 +112,7 @@ function FailedPanel({ result, id }) {
   )
 }
 
-/* ---------- 1 · Data received ---------- */
+/* ---------- 1 · Data ---------- */
 function StepData({ data, id, result }) {
   if (!data) return <p className="muted">Loading…</p>
   const k = data.key_numbers
@@ -122,7 +122,6 @@ function StepData({ data, id, result }) {
         <table className="tbl tbl--plain"><thead><tr><th>Data</th><th>Comes from</th><th>Months</th><th>Status</th></tr></thead><tbody>
           {data.sources.map((s) => (<tr key={s.name}><td><b>{s.name}</b><small>{s.note}</small></td><td>{s.from}</td><td><b>{s.months}</b></td><td>{s.missing.length ? <span className="bad">Missing: {s.missing.map((m) => monthName(m)).join(', ')}</span> : <span className="ok">✓ Complete</span>}</td></tr>))}
         </tbody></table>
-        <div className="note">Data arrived on <b>1 Dec 2026</b>. If a month is missing, the assessment is marked <b>insufficient data</b>.</div>
       </Card>
       <Card title="Filing and credit record">
         <dl className="kv">
@@ -230,7 +229,7 @@ function StepReport({ id, result, run, failed }) {
     `Loan instalments returned unpaid: ${w.emi_returned_count}`,
     `Credit score ${t.cibil_score_first} → ${t.cibil_score_last}; bank balance ${lakh(t.opening_balance_lakh)} → ${lakh(t.closing_balance_lakh)}`,
   ]
-  const text = `Loan monitoring report: ${result.borrower.name} (${id})\nAssessment: ${a.verdict}\n${a.headline}\n\n${a.explanation}\n\nSignals:\n${a.key_signals.map((s, i) => `${i + 1}. ${s.signal}: ${s.detail}`).join('\n')}\n\nFigures calculated by code:\n${bullets.map((x) => '- ' + x).join('\n')}`
+  const text = `Loan monitoring report: ${result.borrower.name} (${id})\nAssessment: ${a.verdict}\n${a.headline}\n\n${a.explanation}\n\nSignals:\n${a.key_signals.map((s, i) => `${i + 1}. ${s.signal}: ${s.detail}`).join('\n')}\n\nFigures:\n${bullets.map((x) => '- ' + x).join('\n')}`
   return (
     <div className="reportwrap">
       <Card className="report" accent={VERDICTS[a.verdict]?.cls}>
@@ -238,7 +237,7 @@ function StepReport({ id, result, run, failed }) {
         <h4>1. In one line</h4><p className="lead">{a.headline}</p>
         <h4>2. What was assessed</h4><p>{a.explanation}</p>
         <ul className="plain">{a.key_signals.map((s, i) => <li key={i}><b>{s.signal}.</b> {s.detail}</li>)}</ul>
-        <h4>3. Figures, calculated by code</h4>
+        <h4>3. Figures</h4>
         <ul className="plain">{bullets.map((x, i) => <li key={i}>{x}</li>)}</ul>
         <h4>4. Decision</h4><p className="small muted">To be recorded by the analyst. This report never recommends an action on the loan.</p>
         <div className="btnrow noprint"><button className="btn btn--gold btn--sm" onClick={() => go(`borrowers/${id}/decide`)}>Go to Decide →</button><button className="btn btn--ghost btn--sm" onClick={() => window.print()}>Download PDF</button><button className="btn btn--ghost btn--sm" onClick={() => { navigator.clipboard?.writeText(text); setCopied(true); setTimeout(() => setCopied(false), 1800) }}>{copied ? 'Copied ✓' : 'Copy summary'}</button></div>
@@ -281,7 +280,7 @@ function StepDecide({ id, b, result, decisions: mine }) {
     setSaving(false)
   }
   return (
-    <div className="grid2 grid2--decide">
+    <div className="grid2 grid2--decide grid2--one">
       <div className="col">
         {readOnly ? <Card title="Read only"><p>You are signed in as an <b>auditor</b>. You can read every assessment and every saved decision, but only analysts and admins can record a decision.</p></Card> : <Card title="What do you want to do?" tag="Your decision">
           <div className="choices">{DECISIONS.map((d) => (
@@ -292,13 +291,6 @@ function StepDecide({ id, b, result, decisions: mine }) {
           <div className="btnrow"><button className="btn btn--gold" disabled={!choice || !note.trim() || saving} onClick={save}>{saving ? 'Saving…' : 'Save decision'}</button><button className="btn btn--ghost" onClick={() => { setChoice(null); setNote('') }}>Cancel</button></div>
         </Card>}
         {mine.length > 0 && <Card title="Saved for this borrower"><ul className="history">{[...mine].reverse().map((d) => <li key={d.id}><b>{decisionText(d.choice)}</b><span>{d.by} · {new Date(d.at).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}</span><p>{d.note}</p></li>)}</ul></Card>}
-      </div>
-      <div className="col">
-        <Card title="Quick recap">
-          {a ? <><VerdictChip v={a.verdict} /> <p className="small">{a.headline}</p><ul className="plain small">{a.key_signals.slice(0, 3).map((s, i) => <li key={i}>{s.signal}</li>)}</ul><p className="small"><button className="linkbtn" onClick={() => go(`borrowers/${id}/report`)}>Open report</button> · <button className="linkbtn" onClick={() => go(`borrowers/${id}/evidence`)}>Open evidence</button></p></>
-            : <p className="small muted">This borrower has not been assessed yet. You can still decide from the raw data. <button className="linkbtn" onClick={() => go(`borrowers/${id}/analysis`)}>Run the assessment</button></p>}
-        </Card>
-        <Card className="person" accent="green"><h3>👤 You always decide</h3><p>LoanGuard never contacts a borrower or changes a loan. It only shows how worrying a borrower looks. Your decision and note are saved with your name and the time, and can’t be edited later.</p></Card>
       </div>
     </div>
   )

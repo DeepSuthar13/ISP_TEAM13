@@ -65,7 +65,6 @@ export function SignIn({ onSignIn, googleClientId, demoLogin }) {
             </form>
           )}
           <p className="muted center" style={{ marginTop: 18 }}>Is your NBFC new to LoanGuard? <a href="#/request-access">Request access</a></p>
-          <p className="muted center small"><a href="#/responsibilities">What LoanGuard is and isn’t responsible for</a></p>
         </div>
       </motion.section>
     </div>
@@ -123,7 +122,7 @@ export function RequestAccess() {
             {inp(field('contact_email', 'Work email (must be able to sign in with Google)', 'asha@sunrisefinserv.example', { props: { type: 'email' } }))}
             {err && <div className="note note--bad">{err}</div>}
             <button className="btn btn--gold" type="submit" disabled={busy}>{busy ? 'Sending…' : 'Send request'}</button>
-            <p className="muted small">By sending this you confirm the details are correct and that you are authorised to act for the company. See <a href="#/responsibilities">what each side is responsible for</a>.</p>
+            <p className="muted small">By sending this you confirm the details are correct and that you are authorised to act for the company.</p>
           </form>
         )}
         <div className="stack-col">

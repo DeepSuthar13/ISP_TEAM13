@@ -26,3 +26,12 @@
 /* numbered steps inside side cards read better stacked */
 .access__grid .next, .grid2 .next { grid-template-columns: 1fr; }
 .ap-card .muted.small + .muted.small, .checks + .muted.small { margin-top: 14px; }
+
+/* Decide step: one column now that the side cards are gone */
+.grid2--one { grid-template-columns: minmax(0, 1fr); max-width: 860px; }
+/* "Money into the bank" bar: darker, clearly visible segments */
+.stack__seg.lab--good { background: #35b57e; color: #fff; }
+.stack__seg.lab--info { background: #4a97e6; color: #fff; }
+.stack__seg.lab--neutral { background: #8196ad; color: #fff; }
+.stack__seg.lab--warn { background: #e8a92f; color: #3a2600; }
+.stack__seg.lab--bad { background: #e2634d; color: #fff; }

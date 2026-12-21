@@ -4,7 +4,6 @@ import { usePointerInput } from '../tree/ui.jsx'
 import { Ctx, go } from './ctx.js'
 import { api, analyze, session } from './api.js'
 import { SignIn, RequestAccess } from './auth.jsx'
-import Responsibilities from './responsibilities.jsx'
 import { Platform, Team } from './admin.jsx'
 import AddBorrower from './add.jsx'
 import Borrowers from './borrowers.jsx'
@@ -14,7 +13,7 @@ import Decisions from './decisions.jsx'
 const FinanceScene = lazy(() => import('../scene/FinanceScene.jsx'))
 
 const parse = () => (location.hash.replace(/^#\/?/, '') || 'signin').split('/')
-const PUBLIC = ['signin', 'request-access', 'responsibilities']
+const PUBLIC = ['signin', 'request-access']
 
 function useRoute() {
   const [r, setR] = useState(parse())
@@ -103,7 +102,6 @@ export default function App() {
 
   let view
   if (!checked) view = <p className="muted">Checking your sign-in…</p>
-  else if (page === 'responsibilities') view = <Responsibilities key="re" authed={authed} />
   else if (page === 'request-access' || page === 'access') view = <RequestAccess key="ac" />
   else if (!authed || page === 'signin') view = <SignIn key="in" onSignIn={signIn} googleClientId={status?.google_client_id} demoLogin={status?.demo_login} />
   else if (page === 'platform') view = <Platform key="pl" />
@@ -116,7 +114,7 @@ export default function App() {
 
   return (
     <Ctx.Provider value={ctx}>
-      <Stage calm={chrome || (authed && page === 'responsibilities')} />
+      <Stage calm={chrome} />
       {chrome && (
         <header className="ap-nav" data-ui>
           <a className="brand" href="#/borrowers"><span className="brand__mark">L</span>LoanGuard</a>
@@ -125,17 +123,15 @@ export default function App() {
               <a className={page === 'borrowers' ? 'on' : ''} href="#/borrowers">Borrowers</a>
               <a className={page === 'decisions' ? 'on' : ''} href="#/decisions">Decisions</a>
               {role === 'admin' && <a className={page === 'team' ? 'on' : ''} href="#/team">Team</a>}</>}
-            <a className={page === 'responsibilities' ? 'on' : ''} href="#/responsibilities">Responsibilities</a>
             <a href="./index.html">About</a>
           </nav>
-          <div className="ap-user">{user.picture && <img className="user-avatar" src={user.picture} alt="" referrerPolicy="no-referrer" />}<div className="who"><b>{user.name}</b><span>{role === 'platform' ? 'LoanGuard administrator' : `${role} · ${user.org?.name}`}</span><button onClick={signOut}>Sign out</button></div></div>
+          <div className="ap-user">{user.picture && <img className="user-avatar" src={user.picture} alt="" referrerPolicy="no-referrer" />}<div className="who"><b>{user.name}</b><span>{role === 'platform' ? 'LoanGuard administrator' : user.org?.demo ? role : `${role} · ${user.org?.name}`}</span><button onClick={signOut}>Sign out</button></div></div>
         </header>
       )}
       <main className="ap-main" data-ui>
         {offline && (
           <div className="ap-banner ap-banner--bad"><b>The agent server is not reachable.</b> {offline}</div>
         )}
-        {chrome && user.org?.demo && <div className="ap-banner ap-banner--warn"><b>Demo workspace.</b> Everything here is sample data. No real borrowers.</div>}
         {status && !status.configured && authed && role !== 'platform' && (
           <div className="ap-banner ap-banner--warn"><b>Assessments are not set up yet.</b> You can browse the data, but assessments cannot run. {status.error ? `(${status.error})` : ''} Copy <code>agent/.env.example</code> to <code>agent/.env</code>, add your key, and restart the server.</div>
         )}
@@ -147,7 +143,6 @@ export default function App() {
             {view}
           </motion.div>
         </AnimatePresence>
-        <footer className="ap-foot"><a href="#/responsibilities">What LoanGuard is and isn’t responsible for</a><span>Prototype on sample data. An early-warning aid: officers make every decision.</span></footer>
       </main>
     </Ctx.Provider>
   )

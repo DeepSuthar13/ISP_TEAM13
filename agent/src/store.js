@@ -12,7 +12,7 @@ import { DATA } from './data.js'
 export const TABLES = ['borrowers', 'gstr1_summary', 'gstr1_invoices', 'gstr3b', 'bank', 'cibil_accounts', 'cibil_monthly']
 export const ROLES = ['admin', 'analyst', 'auditor']
 export const DEMO_ID = 'demo'
-export const DEMO_ORG = { id: DEMO_ID, name: 'Demo NBFC (sample data)', status: 'approved', demo: true }
+export const DEMO_ORG = { id: DEMO_ID, name: 'Demo NBFC', status: 'approved', demo: true }
 export const CHECKS = [
   ['rbi', 'RBI registration found on the RBI list of registered NBFCs, and it is active'],
   ['mca', 'Company details match the Ministry of Corporate Affairs record (CIN, name)'],

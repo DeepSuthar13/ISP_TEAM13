@@ -24,12 +24,10 @@ export const makeGstin = (pan, state = '27') => state + pan + '1Z' + rnd(LET + D
 const emiFor = (p, ratePct, months) => { const r = ratePct / 1200; return Math.round(r ? (p * r * (1 + r) ** months) / ((1 + r) ** months - 1) : p / months) }
 
 // Checks what the officer typed. Amounts are typed in ₹ lakh.
-export function readForm(f = {}, { allowBlankIds = false } = {}) {
+export function readForm(f = {}, { allowBlankIds = true } = {}) {
   const errors = []
   const name = str(f.name), city = str(f.city), sector = str(f.sector)
   if (name.length < 2 || name.length > 80) errors.push('Enter the business name (2 to 80 characters).')
-  if (!city) errors.push('Enter the city.')
-  if (!sector) errors.push('Enter the sector, for example "Food processing".')
   let pan = str(f.pan).toUpperCase(), gstin = str(f.gstin).toUpperCase()
   if (!allowBlankIds || pan) if (!PAN.test(pan)) errors.push('PAN must look like ABCDE1234F.')
   if (!allowBlankIds || gstin) if (!GSTIN.test(gstin)) errors.push('GSTIN must have 15 characters, like 24ABCDE1234F1Z5.')

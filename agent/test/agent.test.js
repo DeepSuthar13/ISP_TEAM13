@@ -292,6 +292,7 @@ test('server: sign-in, KYB approval, per-NBFC isolation, roles, borrowers, analy
   // adding borrowers: one with no data yet, one with sample data, one from a file
   const form = { name: 'Kavya Packaging', city: 'Pune', sector: 'Packaging', pan: 'KAVYA1234P', gstin: '27KAVYA1234P1ZP', loan_lakh: 40, interest_rate_pct: 12, tenure_months: 60 }
   assert.equal((await call('POST', '/api/borrowers', { ...form, pan: 'bad' }, asha)).s, 400)
+  assert.equal((await call('POST', '/api/borrowers', { name: 'X', loan_lakh: 0 }, asha)).s, 400)
   const waiting = await call('POST', '/api/borrowers', form, asha)
   assert.equal(waiting.s, 200); assert.equal(waiting.j.id, 'B001')
   assert.equal((await call('POST', '/api/borrowers', form, asha)).s, 409) // same GSTIN
@@ -323,6 +324,14 @@ test('server: sign-in, KYB approval, per-NBFC isolation, roles, borrowers, analy
   assert.equal((await call('GET', '/api/borrowers', undefined, ravi)).s, 401) // removed people lose access at once
   assert.equal((await call('POST', '/api/team/remove', { email: 'asha@sunrise.example' }, asha)).s, 400)
   } finally { stop(server) }
+})
+
+test('the slim add form needs only the loan terms', async () => {
+  const { readForm, borrowerRow } = await import('../src/borrowers.js')
+  const f = readForm({ name: 'Kavya Packaging', loan_lakh: '40', interest_rate_pct: '12', tenure_months: '60' })
+  assert.ok(f.ok); const row = borrowerRow('B001', f.value)
+  assert.equal(row.city, ''); assert.match(row.gstin, /^\d{2}[A-Z]{5}\d{4}[A-Z]/)
+  assert.ok(!readForm({ name: 'K', loan_lakh: '40', interest_rate_pct: '12', tenure_months: '60' }).ok)
 })
 
 test('signed sessions reject tampering and expiry', async () => {

@@ -30,7 +30,7 @@ export default function Borrowers() {
       <div className="pagehead">
         <div>
           <h1>{greet()}, {user.name.split(' ')[0]}</h1>
-          <p className="muted">December 2026 check. Data arrived on 1 Dec through the Account Aggregator. Most serious first.</p>
+          <p className="muted">December 2026 check. Most serious first.</p>
         </div>
         <div className="pagehead__r">
           <span className="ap-tag">{borrowers.length} {borrowers.length === 1 ? 'borrower' : 'borrowers'}</span>
@@ -71,7 +71,7 @@ export default function Borrowers() {
               const failed = b.analysis?.status === 'analysis_failed'
               return (
                 <motion.tr key={b.id} layout initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.25 + i * 0.06 }} onClick={() => go(`borrowers/${b.id}`)} className="row-link">
-                  <td><b>{b.name}</b><small>{b.id} · {b.city} · {lakh(b.loan_lakh, 0)} loan</small><Badges b={b} /></td>
+                  <td><b>{b.name}</b><small>{[b.id, b.city, `${lakh(b.loan_lakh, 0)} loan`].filter(Boolean).join(' · ')}</small><Badges b={b} /></td>
                   <td className="findings">
                     {working ? <RunPanel run={r} />
                       : b.data_status === 'waiting' ? <span className="muted">Waiting for the borrower’s data. Nothing to assess yet.</span>

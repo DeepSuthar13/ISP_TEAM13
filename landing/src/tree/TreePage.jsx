@@ -6,6 +6,20 @@ import { Cursor, Magnetic, Tilt, usePointerInput, useLetterField } from './ui.js
 const FinanceScene = lazy(() => import('../scene/FinanceScene.jsx'))
 
 const ease = [0.16, 1, 0.3, 1]
+const WE = [
+  'Correct figures: every number is calculated by code and traceable to its source.',
+  'Showing the evidence behind each rating, and marking missing data as missing.',
+  'Only assessing: it never contacts a borrower or changes a loan.',
+  'Keeping each NBFC’s data separate, with sign-in by company and role.',
+  'Saving every decision with a name and a time.',
+]
+const NOT = [
+  'Whether the data we receive is accurate or complete.',
+  'The lending decision and any action taken afterwards.',
+  'Predicting default: a rating is an early warning, not a guarantee.',
+  'Borrower consent and regulatory reporting, which stay with the NBFC.',
+  'Outside services, such as the Account Aggregator, the GST network, credit bureaus or the AI provider.',
+]
 const rise = (delay = 0) => ({
   initial: { opacity: 0, y: 26, filter: 'blur(8px)' },
   animate: { opacity: 1, y: 0, filter: 'blur(0px)' },
@@ -70,6 +84,7 @@ export default function TreePage() {
           <a href="#how">How it works</a>
           <a href="#verdicts">Verdicts</a>
           <a href="#example">Example</a>
+          <a href="#responsibility">Responsibility</a>
           <a className="pill" href="app.html">Open console</a>
         </nav>
       </motion.header>
@@ -158,23 +173,41 @@ export default function TreePage() {
         <section className="section" id="example">
           <motion.div className="section__head" {...inView()}>
             <p className="eyebrow">An example</p>
-            <h2 className="h2">Khan Steel Fabricators, December check</h2>
-            <p className="sub">The team’s mock data: a steel fabricator in Indore with a ₹3 crore loan. These numbers are calculated from the data.</p>
+            <h2 className="h2">A steel fabricator, December check</h2>
+            <p className="sub">An illustration of what the console shows for a borrower with a ₹xxxx loan. The figures here are placeholders.</p>
           </motion.div>
           <motion.div className="example" {...inView(0.1)}>
             <div className="example__stats">
-              <div><span>GSTR-3B below GSTR-1, last 3 months</span><b className="warn">12.0%</b></div>
-              <div><span>Instalments returned, last 3 months</span><b className="warn">3</b></div>
-              <div><span>Credit score, 12 months</span><b className="warn">712 → 631</b></div>
-              <div><span>Bank balance</span><b className="warn">₹97.5 lakh → ₹2.83 lakh</b></div>
-              <div><span>Enquiries, last 6 months</span><b>9</b></div>
+              <div><span>GSTR-3B below GSTR-1, last 3 months</span><b className="warn">xxxx</b></div>
+              <div><span>Instalments returned, last 3 months</span><b className="warn">xxxx</b></div>
+              <div><span>Credit score, 12 months</span><b className="warn">xxxx → xxxx</b></div>
+              <div><span>Bank balance</span><b className="warn">₹xxxx → ₹xxxx</b></div>
+              <div><span>Enquiries, last 6 months</span><b>xxxx</b></div>
               <div><span>Rating</span><b><span className="chip v-concern">concerning</span></b></div>
             </div>
             <blockquote>
-              Instalments bounced three months running, the balance has nearly run out and the credit score is sliding. LoanGuard puts this borrower at the top of the list, with the evidence one click away.
-              <cite>Mock data for illustration. In the console, ratings come from the live assessment.</cite>
+              Instalments bounced month after month, the balance has nearly run out and the credit score is sliding. LoanGuard puts this borrower at the top of the list, with the evidence one click away.
+              <cite>For illustration only. In the console, ratings come from the live assessment.</cite>
             </blockquote>
           </motion.div>
+        </section>
+
+        <section className="section" id="responsibility">
+          <motion.div className="section__head" {...inView()}>
+            <p className="eyebrow">Responsibility</p>
+            <h2 className="h2">Who is responsible for what</h2>
+            <p className="sub">LoanGuard runs after a loan is given and helps officers see where to look first. A person always decides.</p>
+          </motion.div>
+          <div className="resp-about">
+            <Tilt className="card resp-about__yes" max={6} {...inView(0.05)}>
+              <h3>We are responsible for</h3>
+              <ul>{WE.map((t) => <li key={t}>{t}</li>)}</ul>
+            </Tilt>
+            <Tilt className="card resp-about__no" max={6} {...inView(0.12)}>
+              <h3>We are not responsible for</h3>
+              <ul>{NOT.map((t) => <li key={t}>{t}</li>)}</ul>
+            </Tilt>
+          </div>
         </section>
 
         <section className="section final" id="demo">
