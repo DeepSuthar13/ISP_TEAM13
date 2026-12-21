@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { Magnetic } from '../tree/ui.jsx'
 import { api } from './api.js'
@@ -6,6 +6,9 @@ import { useApp, go } from './ctx.js'
 import { AttachData } from './add.jsx'
 import { Badges } from './borrowers.jsx'
 import { Card, DECISIONS, LabelChip, LABELS, RunPanel, StackedBar, Stepper, VerdictChip, VERDICTS, dayName, decisionText, lakh, monthName, rupees } from './bits.jsx'
+
+import { buildScenes } from '../video/scenes.js'
+const BorrowerVideo = lazy(() => import('../video/BorrowerVideo.jsx'))
 
 const STEPS = [
   { key: 'data', label: 'Data' },
@@ -219,6 +222,7 @@ function StepAnalysis({ id, result, run, failed, viewEvidence }) {
 /* ---------- 4 · Report ---------- */
 function StepReport({ id, result, run, failed }) {
   const [copied, setCopied] = useState(false)
+  const [video, setVideo] = useState(false)
   if (!result) return <RunCta id={id} run={run} />
   if (failed) return <FailedPanel result={result} id={id} />
   const a = result.agent, f = result.facts, w = f.windows.full_12_months, l3 = f.windows.last_3_months, t = f.trends
@@ -232,6 +236,11 @@ function StepReport({ id, result, run, failed }) {
   const text = `Loan monitoring report: ${result.borrower.name} (${id})\nAssessment: ${a.verdict}\n${a.headline}\n\n${a.explanation}\n\nSignals:\n${a.key_signals.map((s, i) => `${i + 1}. ${s.signal}: ${s.detail}`).join('\n')}\n\nFigures:\n${bullets.map((x) => '- ' + x).join('\n')}`
   return (
     <div className="reportwrap">
+      <div className="bv-launch noprint">
+        <button className="bv-launch__play" onClick={() => setVideo(true)} aria-label="Play the video explanation">▶</button>
+        <div><b>Watch why {result.borrower.name} is rated {a.verdict}</b><span>A short narrated video made from this assessment and its evidence · about {Math.round(buildScenes(result).total / 5) * 5} seconds</span></div>
+      </div>
+      <AnimatePresence>{video && <Suspense fallback={null}><BorrowerVideo result={result} onClose={() => setVideo(false)} /></Suspense>}</AnimatePresence>
       <Card className="report" accent={VERDICTS[a.verdict]?.cls}>
         <header className="report__head"><div><h2>Loan monitoring report: {result.borrower.name} ({id})</h2><small className="muted">NBFC credit team · December 2026 · Ready to print or file</small></div><VerdictChip v={a.verdict} big /></header>
         <h4>1. In one line</h4><p className="lead">{a.headline}</p>
