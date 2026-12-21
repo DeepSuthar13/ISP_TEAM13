@@ -84,6 +84,15 @@ export function RunPanel({ run }) {
   )
 }
 
+// Who ran an assessment, and when. The team shares one view of each borrower, so this is shown wherever a result is.
+const when = (iso) => { const d = new Date(iso); return isNaN(d) ? '' : d.toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) }
+export function AssessedBy({ name, email, at, me, className = '' }) {
+  if (!name && !at) return <small className={'assessed ' + className}>Assessed earlier by your team</small>
+  const mine = me && email && me.toLowerCase() === email.toLowerCase()
+  return <small className={'assessed ' + (mine ? 'assessed--me ' : '') + className}>Assessed by {mine ? 'you' : name || 'a teammate'}{at ? ` · ${when(at)}` : ''}</small>
+}
+export const byOther = (a, me) => !!a && (!a.email || !me || a.email.toLowerCase() !== me.toLowerCase())
+
 export function useNow() {
   const [t, setT] = useState(Date.now())
   useEffect(() => { const i = setInterval(() => setT(Date.now()), 1000); return () => clearInterval(i) }, [])

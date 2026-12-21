@@ -140,7 +140,7 @@ export function createApp({ sql, env = ENV(), fetchImpl = fetch }) {
         return json(200, listBorrowers(data).map((b) => {
           const r = saved.get(b.id)
           const d = ds.filter((x) => x.borrower_id === b.id).pop()
-          return { ...b, analysis: r && { status: r.status, engine: r.engine ?? null, verdict: r.agent?.verdict ?? null, confidence: r.agent?.confidence ?? null, signals: (r.agent?.key_signals || []).map((s) => s.signal), headline: r.agent?.headline ?? null, mock: !!r.notice }, decision: d || null }
+          return { ...b, analysis: r && { status: r.status, engine: r.engine ?? null, verdict: r.agent?.verdict ?? null, confidence: r.agent?.confidence ?? null, signals: (r.agent?.key_signals || []).map((s) => s.signal), headline: r.agent?.headline ?? null, mock: !!r.notice, assessed_by: r.assessed_by?.name ?? null, assessed_by_email: r.assessed_by?.email ?? null, assessed_at: r.assessed_at ?? null }, decision: d || null }
         }))
       }
 
@@ -207,7 +207,11 @@ export function createApp({ sql, env = ENV(), fetchImpl = fetch }) {
               if (!job) {
                 job = { listeners }
                 job.promise = runAnalysis(id, providers, { data, onProgress: (p) => listeners.forEach((f) => f({ type: 'progress', ...p })) })
-                  .then(async (r) => { await db.saveAnalysis(sql, org, id, key, r); return r })
+                  .then(async (r) => {
+                    // The team shares one view of each borrower, so every assessment says who ran it and when.
+                    r = { ...r, assessed_by: { name: user.name, email: user.email }, assessed_at: new Date().toISOString() }
+                    await db.saveAnalysis(sql, org, id, key, r); return r
+                  })
                   .finally(() => inflight.delete(jobKey))
                 inflight.set(jobKey, job)
               }

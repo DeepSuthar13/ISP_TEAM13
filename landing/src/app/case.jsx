@@ -5,7 +5,7 @@ import { api } from './api.js'
 import { useApp, go } from './ctx.js'
 import { AttachData } from './add.jsx'
 import { Badges } from './borrowers.jsx'
-import { Card, DECISIONS, LabelChip, LABELS, RunPanel, StackedBar, Stepper, VerdictChip, VERDICTS, dayName, decisionText, lakh, monthName, rupees } from './bits.jsx'
+import { AssessedBy, byOther, Card, DECISIONS, LabelChip, LABELS, RunPanel, StackedBar, Stepper, VerdictChip, VERDICTS, dayName, decisionText, lakh, monthName, rupees } from './bits.jsx'
 
 import { buildScenes } from '../video/scenes.js'
 const BorrowerVideo = lazy(() => import('../video/BorrowerVideo.jsx'))
@@ -21,7 +21,7 @@ const STEPS = [
 const NEXT = { data: 'transactions', transactions: 'analysis', analysis: 'report', report: 'decide' }
 
 export default function Case({ id, step }) {
-  const { results, runs, loadCached, borrowers, decisions, role } = useApp()
+  const { results, runs, loadCached, borrowers, decisions, role, user, status, run: start } = useApp()
   const [data, setData] = useState(null)
   const [err, setErr] = useState(null)
   const [focus, setFocus] = useState(null)
@@ -58,7 +58,14 @@ export default function Case({ id, step }) {
           <p className="muted">{[id, [b.sector, b.city].filter(Boolean).join(', '), `Loan ${lakh(b.loan_lakh, 0)}`, 'December 2026 check'].filter(Boolean).join(' · ')}</p>
           <Badges b={b} />
         </div>
-        {waiting ? <span className="chip v-none chip--big">waiting for data</span> : failed ? <span className="chip v-fail chip--big">Could not assess</span> : verdict ? <span className="verdictpill">Assessment <VerdictChip v={verdict} big /></span> : <span className="chip v-none chip--big">not analysed yet</span>}
+        {waiting ? <span className="chip v-none chip--big">waiting for data</span> : failed ? <span className="chip v-fail chip--big">Could not assess</span> : verdict ? (
+          <div className="verdictbox">
+            <span className="verdictpill">Assessment <VerdictChip v={verdict} big /></span>
+            <AssessedBy name={result.assessed_by?.name} email={result.assessed_by?.email} at={result.assessed_at} me={user?.email} />
+            {['admin', 'analyst'].includes(role) && status?.configured && byOther(result.assessed_by || {}, user?.email) && !(run && ['started', 'reader', 'analyst'].includes(run.stage)) &&
+              <button className="btn btn--ghost btn--sm" title="Run a fresh assessment yourself. It replaces the team's current one and is labelled with your name." onClick={() => start(id, true)}>Run my own assessment</button>}
+          </div>
+        ) : <span className="chip v-none chip--big">not analysed yet</span>}
       </div>
       {waiting ? (
         <div className="grid2">

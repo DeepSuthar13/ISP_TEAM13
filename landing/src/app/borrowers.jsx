@@ -1,7 +1,7 @@
 import { motion } from 'framer-motion'
 import { Tilt, Magnetic } from '../tree/ui.jsx'
 import { useApp, go } from './ctx.js'
-import { VerdictChip, VERDICTS, RunPanel, CountUp, lakh, decisionText } from './bits.jsx'
+import { VerdictChip, VERDICTS, RunPanel, CountUp, lakh, decisionText, AssessedBy, byOther } from './bits.jsx'
 
 const greet = () => { const h = new Date().getHours(); return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening' }
 const rank = (b) => (b.analysis?.status === 'analysis_failed' ? 10 : VERDICTS[b.analysis?.verdict]?.rank ?? -1)
@@ -79,10 +79,11 @@ export default function Borrowers() {
                       : b.analysis ? 'No notable signals' : <span className="muted">Not analysed yet</span>}
                     {r?.stage === 'error' && <span className="bad">{r.error}</span>}
                   </td>
-                  <td>{b.data_status === 'waiting' ? <span className="chip v-none">waiting for data</span> : failed ? <span className="chip v-fail">Could not assess</span> : <VerdictChip v={b.analysis?.verdict} />}{b.analysis?.mock && <small className="mock">mock</small>}</td>
+                  <td>{b.data_status === 'waiting' ? <span className="chip v-none">waiting for data</span> : failed ? <span className="chip v-fail">Could not assess</span> : <VerdictChip v={b.analysis?.verdict} />}{b.analysis?.mock && <small className="mock">mock</small>}{b.analysis && !working && <AssessedBy name={b.analysis.assessed_by} email={b.analysis.assessed_by_email} at={b.analysis.assessed_at} me={user?.email} />}</td>
                   <td className={d ? 'decided' : 'muted'}>{d ? decisionText(d.choice) : 'Not decided'}</td>
                   <td className="act" onClick={(e) => e.stopPropagation()}>
                     {!b.analysis && !working && canRun && b.data_status !== 'waiting' && <button className="btn btn--ghost btn--sm" onClick={() => run(b.id)}>Analyse</button>}
+                    {b.analysis && !working && canRun && b.data_status !== 'waiting' && byOther({ email: b.analysis.assessed_by_email }, user?.email) && <button className="btn btn--ghost btn--sm" title="Run a fresh assessment yourself. It replaces the team's current one and is labelled with your name." onClick={() => run(b.id, true)}>Run my own</button>}
                     <button className={`btn btn--sm ${i === 0 ? 'btn--gold' : 'btn--ghost'}`} onClick={() => go(`borrowers/${b.id}`)}>Open</button>
                   </td>
                 </motion.tr>
