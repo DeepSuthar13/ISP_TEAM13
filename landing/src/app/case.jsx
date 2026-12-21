@@ -60,7 +60,7 @@ export default function Case({ id, step }) {
       {waiting ? (
         <div className="grid2">
           <div className="ap-card"><h2>Waiting for data</h2><p className="muted">This loan is on file, but no GST returns, bank statements or credit reports have arrived yet, so there is nothing to assess. LoanGuard will not guess.</p>
-            <ol className="next"><li>The borrower gives consent through the Account Aggregator</li><li>Monthly data arrives from the feed</li><li>The first assessment can run (with fewer than 6 months it will say how little history there is)</li></ol></div>
+            <ol className="next"><li>The borrower gives consent through the Account Aggregator</li><li>The NBFC uploads the GST, bank and credit files (or the monthly feed delivers them)</li><li>The first assessment can run (with fewer than 6 months it will say how little history there is)</li></ol></div>
           {role === 'admin' ? <AttachData id={id} onDone={reload} /> : <div className="ap-card"><p className="muted">Your admin can attach the data.</p></div>}
         </div>
       ) : <>

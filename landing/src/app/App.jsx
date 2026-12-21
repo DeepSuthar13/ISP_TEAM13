@@ -130,10 +130,10 @@ export default function App() {
       )}
       <main className="ap-main" data-ui>
         {offline && (
-          <div className="ap-banner ap-banner--bad"><b>The agent server is not reachable.</b> {offline}</div>
+          <div className="ap-banner ap-banner--bad"><b>The backend is not reachable.</b> {offline}</div>
         )}
         {status && !status.configured && authed && role !== 'platform' && (
-          <div className="ap-banner ap-banner--warn"><b>Assessments are not set up yet.</b> You can browse the data, but assessments cannot run. {status.error ? `(${status.error})` : ''} Copy <code>agent/.env.example</code> to <code>agent/.env</code>, add your key, and restart the server.</div>
+          <div className="ap-banner ap-banner--warn"><b>Assessments are not set up yet.</b> You can browse the data, but assessments cannot run. {status.error ? `(${status.error})` : ''} Add your AI key as a secret (<code>GEMINI_API_KEY</code> or <code>ANTHROPIC_API_KEY</code>), see <code>supabase/README.md</code>.</div>
         )}
         {status?.mock && authed && (
           <div className="ap-banner ap-banner--warn"><b>Demo mode.</b> Results come from a simple offline script, not a real AI.</div>

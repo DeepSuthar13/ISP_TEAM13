@@ -9,7 +9,7 @@ const rank = (b) => (b.analysis?.status === 'analysis_failed' ? 10 : VERDICTS[b.
 export function Badges({ b }) {
   return (
     <span className="badges">
-      {b.data_source?.startsWith('sample') && <span className="badge badge--sample">Sample data</span>}
+      {b.data_source === 'seed data' && <span className="badge badge--sample">Sample data</span>}
       {b.data_status === 'limited' && <span className="badge badge--limited">Limited history · {b.history_months} of 12 months</span>}
     </span>
   )

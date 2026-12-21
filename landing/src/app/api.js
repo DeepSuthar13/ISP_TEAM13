@@ -1,3 +1,6 @@
+// Where the backend lives. Empty = the same address as this page (when the site is served by the dev backend).
+// For the hosted version, set VITE_API_URL when building, e.g. https://YOUR-REF.supabase.co/functions/v1
+const BASE = (import.meta.env.VITE_API_URL || '').replace(/\/+$/, '')
 // The signed-in session: a token from the server, kept for this browser tab only.
 export const session = {
   get token() { try { return sessionStorage.getItem('lg.token') } catch { return null } },
@@ -7,12 +10,12 @@ export const session = {
 const auth = () => (session.token ? { authorization: `Bearer ${session.token}` } : {})
 
 async function j(path, opts = {}) {
-  const r = await fetch(path, { ...opts, headers: { ...auth(), ...(opts.headers || {}) } })
+  const r = await fetch(BASE + path, { ...opts, headers: { ...auth(), ...(opts.headers || {}) } })
   if (!r.ok) {
     let body = {}
     try { body = await r.json() } catch { /* not json */ }
     if (r.status === 401 && session.token) window.dispatchEvent(new Event('lg:signedout'))
-    const e = new Error(body.error || `Request failed (${r.status}). Is the agent server running? Start it with: cd agent && node src/server.js`)
+    const e = new Error(body.error || `Request failed (${r.status}). Is the backend running? On your own computer start it with: cd supabase/dev && node server.mjs`)
     e.code = body.code; e.problems = body.problems; e.status = r.status
     throw e
   }
@@ -29,15 +32,13 @@ export const api = {
 
   borrowers: () => j('/api/borrowers'),
   data: (id) => j(`/api/borrowers/${id}/data`),
-  cached: (id) => fetch(`/api/borrowers/${id}/analysis`, { headers: auth() }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
+  cached: (id) => fetch(`${BASE}/api/borrowers/${id}/analysis`, { headers: auth() }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
   decisions: () => j('/api/decisions'),
   decide: (body) => post('/api/decisions', body),
 
-  profiles: () => j('/api/profiles'),
-  addBorrower: (body) => post('/api/borrowers', body),
-  attachData: (id, body) => post(`/api/borrowers/${id}/data`, body),
-  importPack: (pack) => post('/api/import', { pack }),
-  template: () => j('/api/template'),
+  addBorrower: (body) => post('/api/borrowers', body),            // body may include files: [{ name, text }]
+  uploadFiles: (id, files) => post(`/api/borrowers/${id}/files`, { files }),
+  templates: () => j('/api/templates'),
 
   team: () => j('/api/team'),
   addPerson: (body) => post('/api/team', body),
@@ -50,7 +51,7 @@ export const api = {
 
 // Runs both agents. The server streams progress lines, then the result.
 export async function analyze(id, { fresh = false, onProgress } = {}) {
-  const res = await fetch('/api/analyze', { method: 'POST', body: JSON.stringify({ id, fresh }), headers: auth() })
+  const res = await fetch(`${BASE}/api/analyze`, { method: 'POST', body: JSON.stringify({ id, fresh }), headers: auth() })
   if (!res.ok) {
     const e = await res.json().catch(() => ({}))
     if (res.status === 401) window.dispatchEvent(new Event('lg:signedout'))

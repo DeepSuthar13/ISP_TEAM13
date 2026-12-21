@@ -21,7 +21,7 @@
   - Two AI agents: Transaction Reader (Claude Haiku, labels bank lines) and Analysis (Claude Sonnet, medium effort). The Analysis agent judges on its own with no thresholds (safe, suspicious, concerning, insufficient data), and a person makes every decision.
 
 - Run it
-  - Agent and server: [agent/README.md](agent/README.md). Website: [landing/README.md](landing/README.md). The console opens at `/app.html`.
+  - Backend (Supabase: database + Edge Function) and set-up steps: [supabase/README.md](supabase/README.md). Website: [landing/README.md](landing/README.md). The console opens at `/app.html`.
 
 - Contribution
   - All members set up their laptops and signed up for the GitHub Student Developer Pack.

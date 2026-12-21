@@ -1,16 +1,53 @@
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { api } from './api.js'
 import { go } from './ctx.js'
 import { useApp } from './ctx.js'
 
 const blank = { name: '', loan_lakh: '', interest_rate_pct: '', tenure_months: '', emi: '', outstanding_lakh: '' }
+const kb = (n) => (n < 1024 * 100 ? `${Math.max(1, Math.round(n / 1024))} KB` : `${(n / 1048576).toFixed(1)} MB`)
 
-export function SampleChoice({ value, onChange, profiles }) {
+// Reads the chosen files in the browser; the server works out which kind of data each one holds.
+const readAll = (chosen) => Promise.all(chosen.map(async (f) => ({ name: f.name, text: await f.text() })))
+
+function Problems({ err }) {
+  if (!err) return null
+  return <div className="note note--bad">{err.message}{err.problems?.length > 0 && <ul className="plain small">{err.problems.map((p, i) => <li key={i}>{p}</li>)}</ul>}</div>
+}
+
+// Pick several files at once; shows what was chosen, and the six kinds of file LoanGuard accepts (each with a template to download).
+export function FilePicker({ files, setFiles, disabled }) {
+  const ref = useRef(null)
+  const [kinds, setKinds] = useState(null)
+  const [err, setErr] = useState(null)
+  const add = (e) => {
+    const picked = [...(e.target.files || [])]; e.target.value = ''
+    setFiles((cur) => [...cur.filter((c) => !picked.some((p) => p.name === c.name)), ...picked])
+  }
+  const loadKinds = async () => { if (kinds) return setKinds(null); try { setKinds(await api.templates()) } catch (e) { setErr(e.message) } }
+  const download = (k) => {
+    const a = document.createElement('a')
+    a.href = URL.createObjectURL(new Blob([k.csv], { type: 'text/csv' })); a.download = k.filename; a.click()
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000)
+  }
   return (
-    <div className="choices">
-      {profiles.map((p) => (
-        <label key={p.key} className={`choice ${value === p.key ? 'on' : ''}`}><input type="radio" name="sample" checked={value === p.key} onChange={() => onChange(p.key)} /><span className="dot" /><span><b>{p.label}</b><small>{p.blurb}</small></span></label>
-      ))}
+    <div>
+      <div className="btnrow" style={{ marginTop: 6 }}>
+        <button className="btn btn--gold btn--sm" type="button" disabled={disabled} onClick={() => ref.current?.click()}>{files.length ? 'Add more files…' : 'Choose files…'}</button>
+        <button className="btn btn--ghost btn--sm" type="button" onClick={loadKinds}>{kinds ? 'Hide the file list' : 'Which files, and templates'}</button>
+        <input ref={ref} type="file" accept=".csv,.tsv,.txt,text/csv" multiple hidden onChange={add} />
+      </div>
+      {files.length > 0 && (
+        <ul className="plain small filelist">
+          {files.map((f) => <li key={f.name}><span>{f.name} <small className="muted">{kb(f.size)}</small></span><button type="button" className="linkbtn" disabled={disabled} onClick={() => setFiles((cur) => cur.filter((c) => c !== f))}>remove</button></li>)}
+        </ul>
+      )}
+      {err && <div className="note note--bad">{err}</div>}
+      {kinds && (
+        <div className="kinds">
+          <p className="muted small">LoanGuard accepts up to six CSV files, one for each kind of data. Choose them together; each is recognised by its column names. Sending a kind again replaces the earlier one.</p>
+          <ul className="plain small">{kinds.map((k) => <li key={k.table}><b>{k.label}</b><br /><small className="muted">Needs: {k.required.join(', ')}</small><br /><button type="button" className="linkbtn" onClick={() => download(k)}>Download template ({k.filename})</button></li>)}</ul>
+        </div>
+      )}
     </div>
   )
 }
@@ -18,96 +55,72 @@ export function SampleChoice({ value, onChange, profiles }) {
 export default function AddBorrower() {
   const { refresh } = useApp()
   const [f, setF] = useState(blank)
+  const [files, setFiles] = useState([])
   const [err, setErr] = useState(null)
   const [busy, setBusy] = useState(false)
+  const [done, setDone] = useState(null)
   const set = (k) => (e) => setF((x) => ({ ...x, [k]: e.target.value }))
   const submit = async (e) => {
     e.preventDefault(); setBusy(true); setErr(null)
-    try { const r = await api.addBorrower(f); await refresh(); go(`borrowers/${r.id}`) } catch (x) { setErr(x.message) }
+    try {
+      const r = await api.addBorrower({ ...f, files: await readAll(files) })
+      await refresh()
+      if (r.warnings?.length) setDone(r); else go(`borrowers/${r.id}`)
+    } catch (x) { setErr(x) }
     setBusy(false)
   }
   const inp = (k, label, ph, props = {}) => <label>{label}<input value={f[k]} onChange={set(k)} placeholder={ph} {...props} /></label>
+  if (done) return (
+    <div>
+      <div className="pagehead"><div><h1>Borrower added</h1><p className="muted">{done.id} is saved with {done.uploaded.length} data file{done.uploaded.length === 1 ? '' : 's'}.</p></div></div>
+      <div className="ap-card"><h3>Please note</h3><ul className="plain small">{done.warnings.map((w, i) => <li key={i}>{w}</li>)}</ul>
+        <div className="btnrow"><button className="btn btn--gold" onClick={() => go(`borrowers/${done.id}`)}>Open the borrower</button></div></div>
+    </div>
+  )
   return (
     <div>
       <div className="pagehead"><div><a className="back" href="#/borrowers">← All borrowers</a><h1>Add a borrower</h1>
-        <p className="muted">Enter the loan the way it appears in your loan system, or import a data file.</p></div></div>
-      <div className="grid2">
-        <form className="ap-card" onSubmit={submit}>
+        <p className="muted">Enter the loan the way it appears in your loan system. Add the borrower’s data files now, or later.</p></div></div>
+      <form className="grid2" onSubmit={submit}>
+        <div className="ap-card">
           <h3>The loan</h3>
           {inp('name', 'Borrower name', 'Kavya Packaging', { required: true })}
           <div className="two">{inp('loan_lakh', 'Loan amount (₹ lakh)', '40', { required: true, type: 'number', step: 'any', min: 1 })}{inp('interest_rate_pct', 'Interest rate (% a year)', '12', { required: true, type: 'number', step: 'any' })}</div>
           <div className="two">{inp('tenure_months', 'Tenure (months)', '60', { required: true, type: 'number' })}{inp('emi', 'EMI in ₹ (blank = calculate)', '', { type: 'number' })}</div>
           {inp('outstanding_lakh', 'Outstanding today (₹ lakh, blank = full loan)', '', { type: 'number', step: 'any' })}
-          {err && <div className="note note--bad">{err}</div>}
-          <div className="btnrow"><button className="btn btn--gold" type="submit" disabled={busy}>{busy ? 'Adding…' : 'Add borrower'}</button><a className="btn btn--ghost" href="#/borrowers">Cancel</a></div>
-        </form>
-        <div className="stack-col">
-          <ImportCard onDone={async (ids) => { await refresh(); go(ids.length === 1 ? `borrowers/${ids[0]}` : 'borrowers') }} />
         </div>
-      </div>
+        <div className="stack-col">
+          <div className="ap-card">
+            <h3>Data files <small className="muted">(optional)</small></h3>
+            <p className="muted">GST returns, the bank statement and the credit report, as CSV files. Choose all of them together. They are checked, and saved to the database with the borrower, or not at all.</p>
+            <FilePicker files={files} setFiles={setFiles} disabled={busy} />
+          </div>
+          <Problems err={err} />
+          <div className="btnrow"><button className="btn btn--gold" type="submit" disabled={busy}>{busy ? 'Saving…' : files.length ? `Add borrower and ${files.length} file${files.length > 1 ? 's' : ''}` : 'Add borrower'}</button><a className="btn btn--ghost" href="#/borrowers">Cancel</a></div>
+        </div>
+      </form>
     </div>
   )
 }
 
-function ImportCard({ onDone }) {
-  const [err, setErr] = useState(null)
-  const [problems, setProblems] = useState([])
-  const [busy, setBusy] = useState(false)
-  const ref = useRef(null)
-  const download = async () => {
-    try {
-      const t = await api.template()
-      const a = document.createElement('a')
-      a.href = URL.createObjectURL(new Blob([JSON.stringify(t, null, 1)], { type: 'application/json' })); a.download = 'loanguard-data-template.json'; a.click()
-      setTimeout(() => URL.revokeObjectURL(a.href), 2000)
-    } catch (e) { setErr(e.message) }
-  }
-  const pick = async (e) => {
-    const file = e.target.files?.[0]; e.target.value = ''
-    if (!file) return
-    setBusy(true); setErr(null); setProblems([])
-    try {
-      let pack
-      try { pack = JSON.parse(await file.text()) } catch { throw new Error('That file is not a LoanGuard data file (it could not be read as JSON).') }
-      const r = await api.importPack(pack)
-      await onDone(r.imported)
-    } catch (x) { setErr(x.message); setProblems(x.problems || []) }
-    setBusy(false)
-  }
-  return (
-    <div className="ap-card">
-      <h3>Or import a data file</h3>
-      <p className="muted">One file can hold one or many borrowers with their GST returns, bank lines and credit data. It is checked before anything is saved.</p>
-      <div className="btnrow" style={{ marginTop: 6 }}>
-        <button className="btn btn--ghost btn--sm" type="button" onClick={download}>Download template</button>
-        <button className="btn btn--gold btn--sm" type="button" disabled={busy} onClick={() => ref.current?.click()}>{busy ? 'Checking…' : 'Choose file…'}</button>
-        <input ref={ref} type="file" accept=".json,application/json" hidden onChange={pick} />
-      </div>
-      {err && <div className="note note--bad">{err}{problems.length > 0 && <ul className="plain small">{problems.map((p, i) => <li key={i}>{p}</li>)}</ul>}</div>}
-    </div>
-  )
-}
-
-// Shown on a borrower who has no data yet: attach data so the first assessment can run.
+// Shown on a borrower who has no data yet: upload the files so the first assessment can run.
 export function AttachData({ id, onDone }) {
   const { refresh } = useApp()
-  const [profiles, setProfiles] = useState([])
-  const [sample, setSample] = useState('healthy')
+  const [files, setFiles] = useState([])
   const [err, setErr] = useState(null)
   const [busy, setBusy] = useState(false)
-  useEffect(() => { api.profiles().then(setProfiles).catch(() => {}) }, [])
-  const attach = async () => {
+  const upload = async () => {
     setBusy(true); setErr(null)
-    try { await api.attachData(id, { sample }); await refresh(); onDone?.() } catch (e) { setErr(e.message) }
+    try { await api.uploadFiles(id, await readAll(files)); await refresh(); onDone?.() } catch (e) { setErr(e) }
     setBusy(false)
   }
   return (
     <div className="ap-card">
-      <h3>Attach sample data</h3>
-      <p className="muted">In real use, the data arrives on its own each month. For this demo, you can attach 12 months of sample data, scaled to this loan.</p>
-      <SampleChoice value={sample} onChange={setSample} profiles={profiles} />
-      {err && <div className="note note--bad">{err}</div>}
-      <div className="btnrow"><button className="btn btn--gold" disabled={busy} onClick={attach}>{busy ? 'Attaching…' : 'Attach sample data'}</button></div>
+      <h3>Upload the data files</h3>
+      <p className="muted">GST returns, bank statement and credit report as CSV files. Choose them together. They are checked first and saved to the database only if every file is fine.</p>
+      <FilePicker files={files} setFiles={setFiles} disabled={busy} />
+      <Problems err={err} />
+      <div className="btnrow"><button className="btn btn--gold" disabled={busy || !files.length} onClick={upload}>{busy ? 'Saving…' : 'Upload and save'}</button></div>
     </div>
   )
 }

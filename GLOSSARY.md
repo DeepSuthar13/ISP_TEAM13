@@ -20,4 +20,8 @@
 
 **Waiting for data / limited history.** A borrower with no data yet cannot be assessed. One with fewer than 6 months of data is assessed but marked "limited history".
 
-**Sample data.** Generated, clearly labelled stand-in data used in the prototype because there is no live Account Aggregator or GST connection.
+**Sample data.** Stand-in data used in the prototype because there is no live Account Aggregator or GST connection: the Demo NBFC's 5 borrowers, and the demo CSV files in `supabase/sample-files/` that can be uploaded for a new borrower.
+- **Supabase**: the hosted service that holds LoanGuard's Postgres database and runs its backend code.
+- **Edge Function**: the backend code (`supabase/functions/api`), which Supabase runs on request. It is the only thing that reads or writes the database.
+- **Data file (upload)**: a CSV the NBFC uploads for a borrower: GST returns, bank statement or credit report. Checked first, saved to the database whole or not at all.
+- **Row level security (RLS)**: a Postgres switch that, with no policies, makes a table unreadable to the public key. LoanGuard turns it on for every table.

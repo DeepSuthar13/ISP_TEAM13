@@ -1,5 +1,6 @@
 
-# agent: secrets and runtime state
-agent/.env
-agent/.cache/
-agent/.store/
+# secrets and local settings: never commit these
+supabase/dev/.env
+supabase/.env
+supabase/.temp/
+supabase/dev/node_modules/

@@ -1,0 +1,13 @@
+{
+  "name": "loanguard-backend-dev",
+  "private": true,
+  "version": "0.2.0",
+  "type": "module",
+  "description": "Runs the same code as the Supabase Edge Function on your own computer, and its tests.",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test test/unit.test.js test/db.test.js"
+  },
+  "dependencies": { "postgres": "^3.4.5" }
+}

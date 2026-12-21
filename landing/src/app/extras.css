@@ -35,3 +35,11 @@
 .stack__seg.lab--neutral { background: #8196ad; color: #fff; }
 .stack__seg.lab--warn { background: #e8a92f; color: #3a2600; }
 .stack__seg.lab--bad { background: #e2634d; color: #fff; }
+
+/* uploaded data files */
+.filelist { margin: 10px 0 0; }
+.filelist li { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; padding: 4px 0; border-bottom: 1px solid var(--line, #e3e9f3); }
+.kinds { margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--line, #d3dcec); }
+.kinds li { padding: 6px 0; }
+.linkbtn { background: none; border: 0; padding: 0; color: var(--blue, #2457c5); cursor: pointer; font: inherit; text-decoration: underline; }
+.linkbtn:disabled { opacity: .5; cursor: default; }
