@@ -8,6 +8,7 @@ import { sqlOptions } from '../_shared/db.js'
 // SUPABASE_DB_URL is provided to every Edge Function. A DATABASE_URL secret (the pooler "transaction" connection string) wins if you set it.
 const url = Deno.env.get('DATABASE_URL') || Deno.env.get('SUPABASE_DB_URL')
 const sql = postgres(url, sqlOptions)
-const app = createApp({ sql })
+// Sign-in on the live site is by Google only: typed-email sign-in is switched off here whatever the secrets say.
+const app = createApp({ sql, env: { ...Deno.env.toObject(), DEMO_LOGIN: '' } })
 
 Deno.serve((req: Request) => app.handle(req))

@@ -1,6 +1,10 @@
 // Google sign-in: the browser gets a signed ID token from Google; we ask Google whether it is genuine and meant for us.
 // This proves WHO the person is. Whether they may use LoanGuard (and as what) is decided in access.js.
 // A comma-separated setting. Anything after a # is a note, not part of the list (so a copied example line still works).
+// Free personal mailboxes: anyone can make one, so they prove nothing about working at a company.
+export const PERSONAL_DOMAINS = ['gmail.com', 'googlemail.com', 'yahoo.com', 'yahoo.co.in', 'ymail.com', 'rocketmail.com', 'outlook.com', 'outlook.in', 'hotmail.com', 'live.com', 'msn.com',
+  'icloud.com', 'me.com', 'mac.com', 'aol.com', 'proton.me', 'protonmail.com', 'pm.me', 'rediffmail.com', 'gmx.com', 'gmx.net', 'mail.com', 'yandex.com', 'zoho.com', 'zohomail.in', 'tutanota.com', 'hey.com']
+export const personalEmail = (email) => PERSONAL_DOMAINS.includes(String(email || '').trim().toLowerCase().split('@')[1] || '')
 export const list = (v) => String(v || '').split('#')[0].split(',').map((x) => x.trim().toLowerCase()).filter(Boolean)
 
 export async function verifyGoogle(credential, env, fetchImpl = fetch) {

@@ -3,7 +3,7 @@
 //   Your own computer:       dev/server.mjs           (Node http)
 // Data lives in Postgres (see migrations/). Nothing is read from Excel or saved to files.
 import { ENV } from './env.js'
-import { verifyGoogle, list } from './auth.js'
+import { verifyGoogle, list, personalEmail, PERSONAL_DOMAINS } from './auth.js'
 import { getProviders } from './llm.js'
 import { runAnalysis, listBorrowers, dataReceived } from './pipeline.js'
 import { signToken, verifyToken, bearer } from './session.js'
@@ -51,7 +51,7 @@ export function createApp({ sql, env = ENV(), fetchImpl = fetch }) {
     let m
     try {
       if (path === '/api/status')
-        return json(200, { google_client_id: env.GOOGLE_CLIENT_ID || null, demo_login: env.DEMO_LOGIN === 'on' || env.DEMO_LOGIN === 'all', configured: !!providers, error: setupError, mock: providers?.reader.name === 'mock', reader: describe(providers?.reader), analyst: describe(providers?.analyst), database: 'postgres' })
+        return json(200, { google_client_id: env.GOOGLE_CLIENT_ID || null, demo_login: false, configured: !!providers, error: setupError, mock: providers?.reader.name === 'mock', reader: describe(providers?.reader), analyst: describe(providers?.analyst), database: 'postgres' })
       if (!path.startsWith('/api/')) return fail(404, 'Not found')
       if (!secret) return fail(500, 'The server is not finished being set up: SESSION_SECRET is missing. See supabase/README.md.')
 
@@ -62,16 +62,13 @@ export function createApp({ sql, env = ENV(), fetchImpl = fetch }) {
         const a = await resolveAccess(sql, id, env)
         return a.ok ? json(200, await issue(a.user)) : fail(403, a.error, { code: a.code })
       }
-      // Classroom switch: sign in by typing an email, no Google and no password. Off by default.
-      //   DEMO_LOGIN=on  -> only the built-in Demo NBFC team. The platform administrator and approved NBFCs must use Google,
-      //                     because anyone could type their email.
-      //   DEMO_LOGIN=all -> everyone, for testing on your own computer only.
+      // Sign-in is by Google only. Typing an email (no password) exists only for automated tests on a developer's own
+      // computer (DEMO_LOGIN=all); the website has no button for it and the hosted backend always switches it off.
       if (path === '/api/auth/demo' && req.method === 'POST') {
-        if (env.DEMO_LOGIN !== 'on' && env.DEMO_LOGIN !== 'all') return fail(404, 'Not available')
+        if (env.DEMO_LOGIN !== 'all') return fail(404, 'Not available. Sign in with Google.')
         const email = text((await body(req, 1e5)).email).toLowerCase()
         if (!/^[^@\s]+@[^@\s]+$/.test(email)) return fail(400, 'Enter an email address.')
         const a = await resolveAccess(sql, { email, name: email.split('@')[0].replace(/[._-]+/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()), via: 'demo' }, env)
-        if (a.ok && env.DEMO_LOGIN !== 'all' && !a.user.org?.demo) return fail(403, 'This account must sign in with Google, so we know the email really belongs to you.', { code: 'google_only' })
         return a.ok ? json(200, await issue(a.user)) : fail(403, a.error, { code: a.code })
       }
 
@@ -90,6 +87,7 @@ export function createApp({ sql, env = ENV(), fetchImpl = fetch }) {
         if (f.rbi_reg.length < 5) bad.push('Enter the RBI certificate of registration number.')
         if (f.contact_name.length < 2) bad.push('Enter the name of the authorised person.')
         if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(f.contact_email)) bad.push('Enter a valid work email for the authorised person.')
+        else if (personalEmail(f.contact_email)) bad.push(`${f.contact_email} is a personal email. Use the admin's work email on the company's own domain (for example name@yourcompany.in), not Gmail, Yahoo, Outlook or similar.`)
         if (list(env.PLATFORM_ADMINS).includes(f.contact_email)) bad.push('This email is LoanGuard’s super admin. Use the company admin’s own email.')
         if (!bad.length) { const has = await resolveAccess(sql, { email: f.contact_email, name: f.contact_name }, env); if (has.ok && has.user.org) bad.push(`${f.contact_email} already has access as part of ${has.user.org.name}. Sign in instead of requesting again.`) }
         if (bad.length) return fail(400, bad.join(' '))
@@ -131,6 +129,7 @@ export function createApp({ sql, env = ENV(), fetchImpl = fetch }) {
         if ((denied = only('admin'))) return denied
         const b = await body(req, 1e5)
         if (list(env.PLATFORM_ADMINS).includes(text(b.email).toLowerCase())) return fail(400, 'This email is LoanGuard’s super admin. It cannot be part of a company team.')
+        if (personalEmail(b.email)) return fail(400, `${text(b.email)} is a personal email (Gmail, Yahoo, Outlook or similar). Add team members by their work email on the company's domain.`)
         return json(200, await db.addUser(sql, { email: b.email, org_id: org, role: b.role, name: b.name, added_by: user.email }))
       }
       if (path === '/api/team/remove' && req.method === 'POST') {

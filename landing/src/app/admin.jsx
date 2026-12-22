@@ -34,7 +34,7 @@ export function Team() {
         </div>
         <form className="ap-card" onSubmit={(e) => { e.preventDefault(); run(async () => { await api.addPerson(f); setF({ email: '', name: '', role: 'analyst' }) }) }}>
           <h3>Add a person</h3>
-          <label>Work email (they sign in with Google)<input type="email" required value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} placeholder="ravi@yournbfc.example" /></label>
+          <label>Work email on your company’s domain (they sign in with Google; no Gmail, Yahoo or Outlook)<input type="email" required value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} placeholder="ravi@yournbfc.example" /></label>
           <label>Name (optional)<input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} placeholder="Ravi Kulkarni" /></label>
           <label>Role<select value={f.role} onChange={(e) => setF({ ...f, role: e.target.value })}>{data.roles.map((r) => <option key={r} value={r}>{r}</option>)}</select></label>
           <p className="muted small">{ROLE_HELP[f.role]}</p>

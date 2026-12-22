@@ -1,8 +1,9 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react'
-import { AnimatePresence, motion } from 'framer-motion'
+import { motion } from 'framer-motion'
 import Logo from '../brand/Logo.jsx'
 import { usePointerInput } from '../tree/ui.jsx'
 import { Ctx, go } from './ctx.js'
+import { Safe } from './safe.jsx'
 import { api, analyze, session } from './api.js'
 import { SignIn, RequestAccess } from './auth.jsx'
 import { Team } from './admin.jsx'
@@ -111,7 +112,7 @@ export default function App() {
   let view
   if (!checked) view = <p className="muted">Checking your sign-in…</p>
   else if (page === 'request-access' || page === 'access') view = <RequestAccess key="ac" />
-  else if (!authed || page === 'signin') view = <SignIn key="in" onSignIn={signIn} googleClientId={status?.google_client_id} demoLogin={status?.demo_login} />
+  else if (!authed || page === 'signin') view = <SignIn key="in" onSignIn={signIn} googleClientId={status?.google_client_id} />
   else if (role === 'platform') view = <SuperAdmin key="sa" />
   else if (page === 'team') view = <Team key="te" />
   else if (page === 'decisions') view = <Decisions key="de" />
@@ -146,11 +147,10 @@ export default function App() {
         {status?.mock && authed && role !== 'platform' && (
           <div className="ap-banner ap-banner--warn"><b>Demo mode.</b> Results come from a simple offline script, not a real AI.</div>
         )}
-        <AnimatePresence mode="wait">
-          <motion.div key={page + (a || '')} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}>
-            {view}
-          </motion.div>
-        </AnimatePresence>
+        {/* fade in only: waiting for the old page to fade out could get stuck and leave the screen blank */}
+        <motion.div key={page + (a || '')} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}>
+          <Safe key={page + (a || '') + (b || '')}>{view}</Safe>
+        </motion.div>
       </main>
     </Ctx.Provider>
   )

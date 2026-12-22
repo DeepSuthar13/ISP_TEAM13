@@ -27,7 +27,6 @@ export const api = {
   status: () => j('/api/status'),
   me: () => j('/api/me'),
   google: (credential) => post('/api/auth/google', { credential }),
-  demoLogin: (email) => post('/api/auth/demo', { email }),
   requestAccess: (body) => post('/api/access-requests', body),
 
   borrowers: () => j('/api/borrowers'),
