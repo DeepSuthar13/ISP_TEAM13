@@ -9,7 +9,7 @@ import { dirname, join, normalize, extname } from 'node:path'
 import postgres from 'postgres'
 import { createApp } from '../functions/_shared/app.js'
 import { sqlOptions } from '../functions/_shared/db.js'
-import { list } from '../functions/_shared/auth.js'
+import { list, PERSONAL_DOMAINS } from '../functions/_shared/auth.js'
 
 const here = dirname(fileURLToPath(import.meta.url))
 
@@ -82,7 +82,10 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   server.listen(PORT, () => {
     console.log(`LoanGuard backend running at http://localhost:${PORT}  (website: ${existsSync(join(site, 'app.html')) ? 'landing/dist' : 'not built: run "npm run build" in landing/'})`)
     console.log(`.env settings found: ${loaded.length ? loaded.join(', ') : 'none (file missing, empty or not named exactly .env)'}`)
-    console.log(`Sign-in: ${process.env.GOOGLE_CLIENT_ID ? 'Google' : 'Google NOT set up'}${process.env.DEMO_LOGIN === 'on' ? ' + classroom email login for the Demo NBFC (DEMO_LOGIN=on)' : process.env.DEMO_LOGIN === 'all' ? ' + email login for EVERYONE (DEMO_LOGIN=all, testing only: no password)' : ''}.`)
+    console.log(`Sign-in: ${process.env.GOOGLE_CLIENT_ID ? 'Google' : 'Google NOT set up (add GOOGLE_CLIENT_ID to .env)'}${process.env.DEMO_LOGIN === 'all' ? ' + typed-email sign-in for automated tests (DEMO_LOGIN=all; the website shows no button for it)' : ''}.`)
+    if (process.env.DEMO_LOGIN === 'on') console.log('Note: DEMO_LOGIN=on is no longer used. Sign-in is by Google only; you can delete that line from .env.')
+    const freeDomains = list(process.env.ALLOWED_DOMAINS).filter((d) => PERSONAL_DOMAINS.includes(d))
+    if (freeDomains.length) console.log(`Note: ALLOWED_DOMAINS contains ${freeDomains.join(', ')}. Personal email domains are ignored there, or anyone with such an address could get in.`)
     const supers = list(process.env.PLATFORM_ADMINS)
     if (supers.length) console.log(`Super admin (company requests go here): ${supers.join(', ')}`)
     const both = supers.filter((e) => list(process.env.ALLOWED_EMAILS).includes(e))

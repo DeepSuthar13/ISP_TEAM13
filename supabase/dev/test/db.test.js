@@ -253,12 +253,17 @@ test('API: sign-in, KYB, isolation between NBFCs, roles, adding borrowers with f
   const denied = await call('POST', '/api/auth/demo', { email: 'zed@zed.example' })
   assert.equal(denied.s, 403); assert.equal(denied.j.code, 'denied'); assert.match(denied.j.error, /RBI registration not found/)
 
-  // DEMO_LOGIN=on: typing an email works only for the Demo NBFC; the platform administrator and real NBFCs need Google
+  // typed-email sign-in is gone: DEMO_LOGIN=on (or unset) refuses it for everyone
   const strict = createApp({ sql: d.sql, env: { ...env, DEMO_LOGIN: 'on' } })
-  const typed = async (email) => { const r = await strict.handle(new Request('http://x/api/auth/demo', { method: 'POST', body: JSON.stringify({ email }) })); return [r.status, (await r.json()).code] }
-  assert.deepEqual(await typed('boss@platform.example'), [403, 'google_only'])
-  assert.deepEqual(await typed('asha@sunrise.example'), [403, 'google_only'])
-  assert.equal((await typed('team@demo.example'))[0], 200)
+  const typed = async (email) => (await strict.handle(new Request('http://x/api/auth/demo', { method: 'POST', body: JSON.stringify({ email }) }))).status
+  for (const e of ['boss@platform.example', 'asha@sunrise.example', 'team@demo.example']) assert.equal(await typed(e), 404)
+  assert.equal((await (await strict.handle(new Request('http://x/api/status'))).json()).demo_login, false)
+  // personal mailboxes (Gmail and similar) are refused for company requests, team members and ALLOWED_DOMAINS
+  const gm = await call('POST', '/api/access-requests', { ...company, name: 'Gmail Co', cin: 'U65929MH1995PLC123499', gstin: '27GMAIL1234G1Z5', pan: 'GMAIL1234G', rbi_reg: 'N-13.09999', contact_email: 'someone@gmail.com' }, undefined, '6.6.6.6')
+  assert.equal(gm.s, 400); assert.match(gm.j.error, /personal email/)
+  assert.equal((await call('POST', '/api/team', { email: 'friend@yahoo.com', role: 'analyst' }, asha)).s, 400)
+  const open = createApp({ sql: d.sql, env: { ...env, ALLOWED_DOMAINS: 'gmail.com' } })
+  assert.equal((await open.handle(new Request('http://x/api/auth/demo', { method: 'POST', body: JSON.stringify({ email: 'stranger@gmail.com' }) }))).status, 403)
 
   // the super admin is never a company account, even if its email is also on a team list
   const both = createApp({ sql: d.sql, env: { ...env, ALLOWED_EMAILS: 'team@demo.example, boss@platform.example' } })

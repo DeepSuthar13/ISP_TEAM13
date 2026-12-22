@@ -24,8 +24,7 @@ function useGoogleButton(clientId, onCredential, ref) {
   }, [clientId])
 }
 
-export function SignIn({ onSignIn, googleClientId, demoLogin }) {
-  const [email, setEmail] = useState('')
+export function SignIn({ onSignIn, googleClientId }) {
   const [err, setErr] = useState(null)
   const [busy, setBusy] = useState(false)
   const gref = useRef(null)
@@ -57,14 +56,6 @@ export function SignIn({ onSignIn, googleClientId, demoLogin }) {
           {!googleClientId && <p className="muted small center" style={{ marginTop: 8 }}>Google sign-in has not been switched on for this server yet.</p>}
           {busy && <p className="muted small center">Checking…</p>}
           {err && <div className={`note ${err.code === 'pending' ? '' : 'note--bad'}`}>{err.text}{(err.code === 'no_access' || err.code === 'denied') && <> <a href="#/request-access"><b>{err.code === 'denied' ? 'Send a new request →' : 'Request access for your company →'}</b></a></>}</div>}
-          {demoLogin && (
-            <form onSubmit={(e) => { e.preventDefault(); attempt(() => api.demoLogin(email)) }}>
-              <div className="or">classroom sign-in</div>
-              <label>Email that already has access<input type="email" required placeholder="name@yournbfc.example" value={email} onChange={(e) => setEmail(e.target.value)} /></label>
-              <button className="btn btn--ghost btn--block" style={{ marginTop: 14, justifyContent: 'center' }} type="submit">Continue</button>
-              <div className="note"><b>Classroom mode.</b> This skips Google but still only lets in emails that have been given access. Switch it off (<code>DEMO_LOGIN</code>) for a real deployment.</div>
-            </form>
-          )}
           <p className="muted center" style={{ marginTop: 18 }}>Is your NBFC new to LoanGuard? <a href="#/request-access">Request access</a></p>
         </div>
       </motion.section>
@@ -120,7 +111,7 @@ export function RequestAccess() {
             <label>NBFC category<select value={f.category} onChange={set('category')}>{CATEGORIES.map((c) => <option key={c}>{c}</option>)}</select></label>
             <h4>Your authorised person (becomes your admin)</h4>
             <div className="two">{inp(field('contact_name', 'Full name', 'Asha Rao'))}{inp(field('contact_phone', 'Phone (optional)', '+91 98xxxxxxx', { optional: true }))}</div>
-            {inp(field('contact_email', 'Work email (must be able to sign in with Google)', 'asha@sunrisefinserv.example', { props: { type: 'email' } }))}
+            {inp(field('contact_email', 'Work email on the company’s domain (not Gmail, Yahoo or Outlook; it must work with Google sign-in)', 'asha@sunrisefinserv.example', { props: { type: 'email' } }))}
             {err && <div className="note note--bad">{err}</div>}
             <button className="btn btn--gold" type="submit" disabled={busy}>{busy ? 'Sending…' : 'Send request'}</button>
             <p className="muted small">By sending this you confirm the details are correct and that you are authorised to act for the company.</p>

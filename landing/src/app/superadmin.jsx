@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { AnimatePresence, motion } from 'framer-motion'
+import { motion } from 'framer-motion'
 import { api } from './api.js'
 
 /* ---------- The super admin console ----------
@@ -64,11 +64,9 @@ export function SuperAdmin() {
                 <small className="muted">{r.built_in ? 'existing company · set up before requests' : `asked ${when(r.created_at)}`}</small>
               </button>))}
           </div>
-          <AnimatePresence mode="wait">
-            {current && <motion.div key={current.id} initial={{ opacity: 0, x: 12 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }}>
-              <Detail r={current} checks={data.checks} done={load} />
-            </motion.div>}
-          </AnimatePresence>
+          {current && <motion.div key={current.id} initial={{ opacity: 0, x: 12 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.2 }}>
+            <Detail r={current} checks={data.checks} done={load} />
+          </motion.div>}
         </div>
       )}
     </div>

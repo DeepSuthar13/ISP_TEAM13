@@ -8,6 +8,7 @@ import { Badges } from './borrowers.jsx'
 import { AssessedBy, byOther, Card, DECISIONS, LabelChip, LABELS, RunPanel, StackedBar, Stepper, VerdictChip, VERDICTS, dayName, decisionText, lakh, monthName, rupees } from './bits.jsx'
 
 import { buildScenes } from '../video/scenes.js'
+import { Safe, tidy } from './safe.jsx'
 const BorrowerVideo = lazy(() => import('../video/BorrowerVideo.jsx'))
 
 const STEPS = [
@@ -28,7 +29,7 @@ export default function Case({ id, step }) {
   const [txMonth, setTxMonth] = useState(null)
   useEffect(() => { setData(null); setErr(null); api.data(id).then(setData).catch((e) => setErr(e.message)); loadCached(id) }, [id, loadCached])
 
-  const result = results[id]
+  const result = useMemo(() => tidy(results[id]), [results, id])
   const run = runs[id]
   const b = data?.borrower || borrowers?.find((x) => x.id === id)
   const failed = result && result.status !== 'ok'
@@ -76,8 +77,8 @@ export default function Case({ id, step }) {
       ) : <>
       {b.data_status === 'limited' && <div className="ap-banner ap-banner--warn"><b>Limited history.</b> Only {b.history_months} of 12 months of data have arrived for this borrower. The assessment says so and may well be “insufficient data”. It gets firmer as more months arrive.</div>}
       <Stepper steps={STEPS} current={step} onGo={(k) => go(`borrowers/${id}/${k}`)} />
-      <AnimatePresence mode="wait">
-        <motion.div key={step} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.3 }}>
+      <Safe key={id + step}>
+        <motion.div key={step} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3 }}>
           {step === 'data' && <StepData {...ctx} />}
           {step === 'transactions' && <StepTransactions {...ctx} />}
           {step === 'analysis' && <StepAnalysis {...ctx} />}
@@ -85,7 +86,7 @@ export default function Case({ id, step }) {
           {step === 'evidence' && <StepEvidence {...ctx} />}
           {step === 'decide' && <StepDecide {...ctx} b={b} />}
         </motion.div>
-      </AnimatePresence></>}
+      </Safe></>}
       {!waiting && NEXT[step] && <div className="nextbar"><span>Next: {STEPS.find((s) => s.key === NEXT[step]).label}</span><Magnetic className="btn btn--gold btn--sm" as="button" onClick={() => go(`borrowers/${id}/${NEXT[step]}`)}>Continue →</Magnetic></div>}
     </div>
   )
@@ -194,8 +195,7 @@ function StepAnalysis({ id, result, run, failed, viewEvidence }) {
   if (!result) return <RunCta id={id} run={run} />
   if (failed) return <FailedPanel result={result} id={id} />
   const a = result.agent
-  const wc = a.explanation.trim().split(/\s+/).length
-  return (
+    return (
     <div className="analysis">
       {result.engine === 'rules' && <div className="ap-banner ap-banner--bad"><b>Quick check only.</b> The detailed assessment was unavailable, so this result comes from simple checks on the numbers.</div>}
       <Card className="verdictcard" accent={VERDICTS[a.verdict]?.cls}>
@@ -232,7 +232,7 @@ function StepReport({ id, result, run, failed }) {
   const [video, setVideo] = useState(false)
   if (!result) return <RunCta id={id} run={run} />
   if (failed) return <FailedPanel result={result} id={id} />
-  const a = result.agent, f = result.facts, w = f.windows.full_12_months, l3 = f.windows.last_3_months, t = f.trends
+  const a = result.agent, f = result.facts || {}, w = f.windows?.full_12_months || {}, l3 = f.windows?.last_3_months || {}, t = f.trends || {}
   const bullets = [
     `GST sales (GSTR-1) over 12 months: ${lakh(w.gstr1_taxable_lakh)}; bank credits in the same months: ${lakh(w.bank_credits_in_months_with_gstr1_lakh)} (${w.bank_credits_vs_gstr1_pct}%)`,
     `Customer-type credits: ${lakh(w.sales_like_credits_lakh)}; owner, related-party or other inflows: ${lakh(w.non_sales_credits_lakh)}`,
@@ -266,7 +266,7 @@ function StepReport({ id, result, run, failed }) {
 function StepEvidence({ id, result, run, cited, focus, viewMonth }) {
   const [onlyCited, setOnlyCited] = useState(true)
   const rows = result?.evidence || []
-  const labelOf = (e) => (e.kind === 'bank_line' ? result.reader.lines.find((l) => l.id === e.id)?.label : null)
+  const labelOf = (e) => (e.kind === 'bank_line' ? result.reader?.lines?.find((l) => l.id === e.id)?.label : null)
   const list = onlyCited && cited.size ? rows.filter((e) => cited.has(e.id)) : rows
   useEffect(() => { if (focus) { setOnlyCited(false); setTimeout(() => document.getElementById('ev-' + focus)?.scrollIntoView({ block: 'center', behavior: 'smooth' }), 350) } }, [focus])
   if (!result) return <RunCta id={id} run={run} />
