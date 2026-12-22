@@ -30,6 +30,11 @@ export function citableIds(facts, evidence) {
 
 export async function analyse(provider, caseFile, ids, trace) {
   const allowed = allowedNumbers(caseFile)
+  // An average or total the AI works out from the data is fair, even though it is not written in the data:
+  // each window's totals divided by its months, and each month's figure summed over the window.
+  for (const [n, w] of Object.entries({ 3: caseFile.windows?.last_3_months, 6: caseFile.windows?.last_6_months, 12: caseFile.windows?.full_12_months })) {
+    for (const [k, v] of Object.entries(w || {})) if (typeof v === 'number' && /_lakh$/.test(k)) for (const d of new Set([+n, w.months_with_gstr1_filed].filter(Boolean))) { const x = v / d; allowed.add(+x.toFixed(2)); allowed.add(+x.toFixed(1)); allowed.add(Math.round(x)) }
+  }
   const base = `Assess this borrower.\n<case_file>${JSON.stringify(caseFile)}</case_file>`
   let feedback = '', last = null
   for (let attempt = 1; attempt <= 2; attempt++) {

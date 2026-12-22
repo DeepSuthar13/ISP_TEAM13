@@ -14,7 +14,8 @@ import { runAnalysis } from '../../functions/_shared/pipeline.js'
 import { readByPatterns } from '../../functions/_shared/patterns.js'
 import { ruleAssessment } from '../../functions/_shared/fallback.js'
 import { guidelineChecks } from '../../functions/_shared/guidelines.js'
-import { buildCaseFile } from '../../functions/_shared/analyst.js'
+import { buildCaseFile, analyse, citableIds } from '../../functions/_shared/analyst.js'
+import { buildEvidence } from '../../functions/_shared/features.js'
 import { createApp } from '../../functions/_shared/app.js'
 
 let d, data
@@ -63,6 +64,14 @@ test('number check allows real figures and rejects invented ones', async (t) => 
   assert.deepEqual(checkNumbers('Credits were 59.5% of sales.', allowed), [])
   assert.equal(checkNumbers('The gap is 77.7%.', allowed).length, 1)
   assert.equal(checkNumbers('They owe ₹9999 lakh.', allowed).length, 1)
+  // a monthly average the AI works out (B001: ₹403.3 lakh of sales over 12 months = ₹33.6 lakh a month) is accepted
+  const b1 = get('B001'), rd = readByPatterns(b1, () => {}), f1 = computeFacts(b1, rd.labels)
+  assert.equal(f1.windows.full_12_months.avg_monthly_gstr1_lakh, 33.61)
+  const ids = citableIds(f1, buildEvidence(b1, f1, rd.labels)), anyId = [...ids][0]
+  const answer = (detail) => ({ verdict: 'safe', confidence: 0.8, headline: 'Steady sales', explanation: 'Sales and bank credits match.', key_signals: [{ signal: 'Steady sales', detail, severity: 'low', evidence_ids: [anyId] }] })
+  const run = async (detail) => (await analyse({ chat: async () => JSON.stringify(answer(detail)), stats: {} }, buildCaseFile(b1, f1, buildEvidence(b1, f1, rd.labels)), ids, [])).ok
+  assert.equal(await run('Average monthly sales were ₹33.6 lakh.'), true)
+  assert.equal(await run('Average monthly sales were ₹47.2 lakh.'), false)
 })
 
 test('pattern reader labels the planted problems correctly and needs no AI call', async (t) => {
@@ -388,6 +397,18 @@ test('API: sign-in, KYB, isolation between NBFCs, roles, adding borrowers with f
   assert.equal((await call('POST', '/api/team/remove', { email: 'ravi@sunrise.example' }, asha)).s, 200)
   assert.equal((await call('GET', '/api/borrowers', undefined, ravi)).s, 401)
   assert.equal((await call('POST', '/api/team/remove', { email: 'asha@sunrise.example' }, asha)).s, 400)
+
+  await analyse(asha, 'B006')
+  assert.ok((await d.sql`select count(*)::int as n from analysis_results where org_id = ${mine.id}`)[0].n > 0)
+  assert.ok((await d.sql`select count(*)::int as n from analysis_results where org_id = ${mine.id}`)[0].n > 0)
+  const decBefore = (await d.sql`select count(*)::int as n from decisions where org_id = ${mine.id}`)[0].n
+  assert.equal((await call('POST', '/api/analysis/reset', {}, meera)).s, 403)
+  const rs = await call('POST', '/api/analysis/reset', {}, asha)
+  assert.equal(rs.s, 200); assert.ok(rs.j.cleared > 0)
+  assert.equal((await d.sql`select count(*)::int as n from analysis_results where org_id = ${mine.id}`)[0].n, 0)
+  assert.equal((await d.sql`select count(*)::int as n from decisions where org_id = ${mine.id}`)[0].n, decBefore)
+  assert.ok((await call('GET', '/api/borrowers', undefined, asha)).j.every((b) => !b.analysis))
+  assert.ok((await call('GET', '/api/borrowers', undefined, team)).j.some((b) => b.analysis)) // another company's results untouched
 
   // the super admin removes the company: everything about it goes, and nobody from it can sign in again
   assert.ok((await d.sql`select count(*)::int as n from decisions where org_id = ${mine.id}`)[0].n > 0)

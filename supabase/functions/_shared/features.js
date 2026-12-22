@@ -89,6 +89,10 @@ export function computeFacts(b, labels = null) {
       ...(labels ? { sales_like_credits_lakh: r2(sl), non_sales_credits_lakh: r2(nsAll), sales_like_credits_vs_gstr1_pct: g1 ? pct(sl, g1) : null,
         emi_paid_count: sum(ms.map((x) => x.bank.emi_paid_count)), emi_returned_count: sum(ms.map((x) => x.bank.emi_returned_count)) } : {}),
       gstr3b_below_gstr1_pct: g1for3 ? pct(g1for3 - g3, g1for3) : null,
+      // monthly averages, so the AI can quote them instead of working them out (a figure it calculates itself is rejected)
+      avg_monthly_gstr1_lakh: cmp.length ? r2(g1 / cmp.length) : null,
+      avg_monthly_bank_credits_lakh: r2(crAll / ms.length),
+      ...(labels ? { avg_monthly_sales_like_credits_lakh: cmp.length ? r2(sl / cmp.length) : null } : {}),
       gstr3b_late_filings: ms.filter((x) => x.gstr3b.status === 'FILED_LATE').length,
       gstr3b_not_filed: ms.filter((x) => x.gstr3b.status === 'NOT_FILED').length,
       gstr1_not_filed: ms.filter((x) => x.gstr1.status === 'NOT_FILED').length,

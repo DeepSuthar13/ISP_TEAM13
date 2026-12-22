@@ -198,6 +198,15 @@ export function createApp({ sql, env = ENV(), fetchImpl = fetch }) {
 
       if ((m = path.match(/^\/api\/borrowers\/([A-Za-z0-9_-]+)\/analysis$/))) { const r = await db.getAnalysis(sql, org, m[1], await configKey()); return r ? json(200, r) : fail(404, 'Not analysed yet') }
 
+      // Reset: clear this company's saved assessments, so every borrower can be assessed again from scratch.
+      // Decisions are a record and stay. Admins and analysts only.
+      if (path === '/api/analysis/reset' && req.method === 'POST') {
+        if ((denied = only('admin', 'analyst'))) return denied
+        const gone = await sql`delete from analysis_results where org_id = ${org} returning borrower_id`
+        console.log(`[reset] ${user.email} cleared ${gone.length} saved assessments`)
+        return json(200, { cleared: gone.length })
+      }
+
       if (path === '/api/analyze' && req.method === 'POST') {
         if ((denied = only('admin', 'analyst'))) return denied
         if (!providers) return fail(503, setupError || 'No AI is configured yet. See supabase/README.md.')
@@ -213,7 +222,8 @@ export function createApp({ sql, env = ENV(), fetchImpl = fetch }) {
             const emit = (o) => { try { ctl.enqueue(enc.encode(JSON.stringify(o) + '\n')) } catch { /* the browser went away */ } }
             try {
               const hit = !fresh && (await db.getAnalysis(sql, org, id, key))
-              if (hit) { emit({ type: 'result', result: hit, cached: true }); return ctl.close() }
+              // a saved "quick check" or failed run is not reused: asking again gives the AI another chance
+              if (hit && hit.engine !== 'rules' && hit.status === 'ok') { emit({ type: 'result', result: hit, cached: true }); return ctl.close() }
               let job = inflight.get(jobKey)
               const listeners = job?.listeners || new Set()
               listeners.add(emit)
