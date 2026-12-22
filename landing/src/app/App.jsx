@@ -5,7 +5,8 @@ import { usePointerInput } from '../tree/ui.jsx'
 import { Ctx, go } from './ctx.js'
 import { api, analyze, session } from './api.js'
 import { SignIn, RequestAccess } from './auth.jsx'
-import { Platform, Team } from './admin.jsx'
+import { Team } from './admin.jsx'
+import { SuperAdmin } from './superadmin.jsx'
 import AddBorrower from './add.jsx'
 import Borrowers from './borrowers.jsx'
 import Case from './case.jsx'
@@ -46,7 +47,7 @@ export default function App() {
   const [runs, setRuns] = useState({})
   const [offline, setOffline] = useState(null)
 
-  const signIn = ({ token, user: u }) => { session.set(token, u); setUser(u); setChecked(true); go(u.role === 'platform' ? 'platform' : 'borrowers') }
+  const signIn = ({ token, user: u }) => { session.set(token, u); setUser(u); setChecked(true); go(u.role === 'platform' ? 'super-admin' : 'borrowers') }
   // Signing out clears the session and reloads onto the sign-in page, so no page, video or voice from the old session is left behind.
   const signOut = useCallback(() => {
     const had = !!session.token
@@ -95,15 +96,15 @@ export default function App() {
 
   const [page, a, b] = route
   const authed = !!user
-  const home = role === 'platform' ? 'platform' : 'borrowers'
+  const home = role === 'platform' ? 'super-admin' : 'borrowers'
   const open = PUBLIC.includes(page) || page === 'access'
   useEffect(() => {
     if (!checked) return
     if (page === 'access') go('request-access')
     else if (!authed && !open) go('signin')
     else if (authed && page === 'signin') go(home)
-    else if (authed && role === 'platform' && ['borrowers', 'decisions', 'team'].includes(page)) go('platform')
-    else if (authed && role !== 'platform' && page === 'platform') go('borrowers')
+    else if (authed && role === 'platform' && page !== 'super-admin') go('super-admin')
+    else if (authed && role !== 'platform' && (page === 'platform' || page === 'super-admin')) go('borrowers')
     else if (authed && role !== 'admin' && (page === 'team' || (page === 'borrowers' && a === 'new'))) go('borrowers')
   }, [checked, authed, role, page, a, open, home])
 
@@ -111,7 +112,7 @@ export default function App() {
   if (!checked) view = <p className="muted">Checking your sign-in…</p>
   else if (page === 'request-access' || page === 'access') view = <RequestAccess key="ac" />
   else if (!authed || page === 'signin') view = <SignIn key="in" onSignIn={signIn} googleClientId={status?.google_client_id} demoLogin={status?.demo_login} />
-  else if (page === 'platform') view = <Platform key="pl" />
+  else if (role === 'platform') view = <SuperAdmin key="sa" />
   else if (page === 'team') view = <Team key="te" />
   else if (page === 'decisions') view = <Decisions key="de" />
   else if (page === 'borrowers' && a === 'new') view = <AddBorrower key="ad" />
@@ -126,13 +127,13 @@ export default function App() {
         <header className="ap-nav" data-ui>
           <a className="brand" href="#/borrowers"><Logo size={34} /></a>
           <nav>
-            {role === 'platform' ? <a className={page === 'platform' ? 'on' : ''} href="#/platform">NBFC requests</a> : <>
+            {role === 'platform' ? <a className="on" href="#/super-admin">Company requests</a> : <>
               <a className={page === 'borrowers' ? 'on' : ''} href="#/borrowers">Borrowers</a>
               <a className={page === 'decisions' ? 'on' : ''} href="#/decisions">Decisions</a>
               {role === 'admin' && <a className={page === 'team' ? 'on' : ''} href="#/team">Team</a>}</>}
             <a href="./index.html#top">About</a>
           </nav>
-          <div className="ap-user">{user.picture && <img className="user-avatar" src={user.picture} alt="" referrerPolicy="no-referrer" />}<div className="who"><b>{user.name}</b><span>{role === 'platform' ? 'LoanGuard administrator' : user.org?.demo ? role : `${role} · ${user.org?.name}`}</span><button onClick={signOut}>Sign out</button></div></div>
+          <div className="ap-user">{user.picture && <img className="user-avatar" src={user.picture} alt="" referrerPolicy="no-referrer" />}<div className="who"><b>{user.name}</b><span>{role === 'platform' ? 'Super admin' : user.org?.demo ? role : `${role} · ${user.org?.name}`}</span><button onClick={signOut}>Sign out</button></div></div>
         </header>
       )}
       <main className="ap-main" data-ui>
@@ -142,7 +143,7 @@ export default function App() {
         {status && !status.configured && authed && role !== 'platform' && (
           <div className="ap-banner ap-banner--warn"><b>Assessments are not set up yet.</b> You can browse the data, but assessments cannot run. {status.error ? `(${status.error})` : ''} Add your AI key as a secret (<code>GEMINI_API_KEY</code> or <code>ANTHROPIC_API_KEY</code>), see <code>supabase/README.md</code>.</div>
         )}
-        {status?.mock && authed && (
+        {status?.mock && authed && role !== 'platform' && (
           <div className="ap-banner ap-banner--warn"><b>Demo mode.</b> Results come from a simple offline script, not a real AI.</div>
         )}
         <AnimatePresence mode="wait">
