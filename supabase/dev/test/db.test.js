@@ -344,6 +344,26 @@ test('API: sign-in, KYB, isolation between NBFCs, roles, adding borrowers with f
   assert.equal((await call('POST', '/api/team/remove', { email: 'ravi@sunrise.example' }, asha)).s, 200)
   assert.equal((await call('GET', '/api/borrowers', undefined, ravi)).s, 401)
   assert.equal((await call('POST', '/api/team/remove', { email: 'asha@sunrise.example' }, asha)).s, 400)
+
+  // the super admin removes the company: everything about it goes, and nobody from it can sign in again
+  assert.ok((await d.sql`select count(*)::int as n from decisions where org_id = ${mine.id}`)[0].n > 0)
+  assert.equal((await d.sql`delete from decisions where org_id = ${mine.id}`.catch((e) => e.message)).includes?.('cannot be changed') ?? false, true) // still append-only
+  assert.equal((await call('POST', `/api/platform/companies/${mine.id}/remove`, {}, asha)).s, 403) // only the super admin
+  assert.equal((await call('POST', '/api/platform/companies/demo/remove', {}, boss)).s, 400)     // the built-in company stays
+  const before = (await call('GET', '/api/borrowers', undefined, team)).j.length
+  const gone = await call('POST', `/api/platform/companies/${mine.id}/remove`, {}, boss)
+  assert.equal(gone.s, 200); assert.equal(gone.j.removed, mine.name); assert.ok(gone.j.borrowers >= 1)
+  assert.equal((await call('GET', '/api/borrowers', undefined, asha)).s, 401)   // signed out at once
+  assert.equal((await call('GET', '/api/borrowers', undefined, meera)).s, 401)
+  const back = await call('POST', '/api/auth/demo', { email: 'asha@sunrise.example' })
+  assert.equal(back.s, 403); assert.ok(['no_access', 'pending'].includes(back.j.code)) // she still has other requests waiting in this test
+  for (const tb of ['organisations', 'org_members', 'borrowers', 'decisions', 'analysis_results', 'data_uploads']) {
+    const col = tb === 'organisations' ? 'id' : 'org_id'
+    assert.equal((await d.sql`select count(*)::int as n from ${d.sql(tb)} where ${d.sql(col)} = ${mine.id}`)[0].n, 0, tb)
+  }
+  assert.equal((await d.sql`select count(*)::int as n from bank_statement where borrower_id not in (select borrower_id from borrowers)`)[0].n, 0)
+  assert.equal((await call('GET', '/api/borrowers', undefined, team)).j.length, before) // other companies untouched
+  assert.ok(!(await call('GET', '/api/platform/requests', undefined, boss)).j.requests.some((r) => r.id === mine.id))
 })
 
 test('the public (anon) key can read nothing: row level security is on and no table has a policy', async (t) => {

@@ -96,7 +96,7 @@ function Detail({ r, checks, done }) {
         <div><h2>{r.name}</h2><small className="muted">{r.built_in ? 'Existing company, set up before company requests' : `Request ${r.id} · asked ${when(r.created_at)}`}</small></div>
         <span className={'chip chip--big ' + STATUS[r.status].cls}>{STATUS[r.status].label}</span>
       </div>
-      {r.built_in && <div className="note">This company was set up when LoanGuard was installed, before companies could request access, so it never went through a request. It already has access. Its admins come from the <code>ALLOWED_EMAILS</code> setting and from its own team page.</div>}
+      {r.built_in && <div className="note">This company was set up when LoanGuard was installed, before companies could request access, so it never went through a request. It already has access. Its admins come from the <code>ALLOWED_EMAILS</code> setting and from its own team page. It cannot be removed from here: to shut it, take its emails out of <code>ALLOWED_EMAILS</code>.</div>}
       {r.status === 'approved' && <>
         <h4>Company admins (they sign in as this company and manage its team)</h4>
         {r.admins?.length ? <ul className="sa-admins">{r.admins.map((e) => <li key={e}>{e}</li>)}</ul> : <p className="muted small">No admin yet.</p>}
@@ -129,6 +129,36 @@ function Detail({ r, checks, done }) {
           {r.status === 'approved' && <> Its admin manages its own team.</>}
         </div>
       )}
+      {!r.built_in && !pending && <RemoveCompany r={r} done={done} />}
+    </div>
+  )
+}
+
+// Removing a company deletes everything about it: its admin and team (nobody from it can sign in again), its details,
+// its borrowers with their data files, assessments and decisions. To avoid accidents, the name has to be typed first.
+function RemoveCompany({ r, done }) {
+  const [open, setOpen] = useState(false)
+  const [typed, setTyped] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState(null)
+  useEffect(() => { setOpen(false); setTyped(''); setErr(null) }, [r.id])
+  const ok = typed.trim().toLowerCase() === r.name.trim().toLowerCase()
+  const go = async () => {
+    setBusy(true); setErr(null)
+    try { await api.removeCompany(r.id); await done() } catch (e) { setErr(e.message); setBusy(false) }
+  }
+  if (!open) return <div className="sa-danger"><div><b>Remove this company</b><small className="muted">Deletes its admin and team, its details, and all its borrowers and data. Nobody from it can sign in again.</small></div><button className="btn btn--ghost btn--sm sa-deny" onClick={() => setOpen(true)}>Remove company…</button></div>
+  return (
+    <div className="sa-danger sa-danger--open">
+      <p><b>This cannot be undone.</b> Removing <b>{r.name}</b> deletes:</p>
+      <ul className="plain small">
+        <li>its admin{r.admins?.length ? ` (${r.admins.join(', ')})` : ''} and every team member: they are signed out and cannot sign in again</li>
+        <li>the details it entered and its request</li>
+        <li>all its borrowers, their GST, bank and credit files, assessments and decisions</li>
+      </ul>
+      <label className="notefield">Type the company name to confirm<input value={typed} onChange={(e) => setTyped(e.target.value)} placeholder={r.name} autoFocus /></label>
+      {err && <div className="note note--bad">{err}</div>}
+      <div className="btnrow"><button className="btn sa-remove" disabled={!ok || busy} onClick={go}>{busy ? 'Removing…' : `Remove ${r.name}`}</button><button className="btn btn--ghost" disabled={busy} onClick={() => setOpen(false)}>Cancel</button></div>
     </div>
   )
 }

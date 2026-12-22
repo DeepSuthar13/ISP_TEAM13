@@ -95,3 +95,9 @@
 @media (max-width: 860px) { .sa-tabs { display: none; } .sa-tiles { grid-template-columns: 1fr 1fr; } .sa-split { grid-template-columns: minmax(0, 1fr); } .sa-detail .tbl th { width: 40%; } .sa-detail .tbl td, .sa-detail .tbl th { overflow-wrap: anywhere; white-space: normal; } .sa-list { max-height: none; } .sa-search { flex: 1 1 100%; } }
 .sa-admins { list-style: none; padding: 0; margin: 0 0 6px; display: flex; flex-wrap: wrap; gap: 8px; }
 .sa-admins li { padding: 6px 12px; border-radius: 999px; background: rgba(18, 184, 134, 0.1); color: #0b3d4a; font-size: 13.5px; }
+.sa-danger { display: flex; justify-content: space-between; align-items: center; gap: 14px; flex-wrap: wrap; margin-top: 22px; padding: 14px 16px; border-radius: 14px; border: 1px solid rgba(194, 54, 31, 0.25); background: rgba(255, 227, 222, 0.35); }
+.sa-danger > div { display: grid; gap: 2px; }
+.sa-danger--open { display: block; }
+.sa-danger--open p { margin: 0 0 6px; }
+.sa-remove { background: #c2361f; color: #fff; border-color: #c2361f; }
+.sa-remove:disabled { opacity: 0.45; }

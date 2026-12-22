@@ -118,6 +118,13 @@ export function createApp({ sql, env = ENV(), fetchImpl = fetch }) {
         return json(200, await db.reviewOrg(sql, m[1], { action: b.action, checks: b.checks, note: b.note, by: user.email }))
       }
 
+      if ((m = path.match(/^\/api\/platform\/companies\/([a-z0-9-]+)\/remove$/)) && req.method === 'POST') {
+        if ((denied = only('platform'))) return denied
+        const r = await db.removeCompany(sql, m[1])
+        console.log(`[super admin] ${user.email} removed company ${r.removed} (${r.members} people, ${r.borrowers} borrowers)`)
+        return json(200, r)
+      }
+
       // an NBFC's own admin runs its team
       if (path === '/api/team' && req.method === 'GET') { if ((denied = only('admin'))) return denied; return json(200, { org: user.org, roles: ROLES, people: await db.listUsers(sql, org) }) }
       if (path === '/api/team' && req.method === 'POST') {

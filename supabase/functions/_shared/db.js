@@ -76,6 +76,26 @@ export async function reviewOrg(sql, id, { action, checks, note, by }) {
   })
 }
 
+// The super admin removes a company: its request, workspace, team, borrowers, their data files, assessments and
+// decisions are all deleted in one transaction, so nobody from it can sign in again. The built-in Demo NBFC cannot be removed here.
+export async function removeCompany(sql, id) {
+  return sql.begin(async (tx) => {
+    const o = (await tx`select id, name, demo from organisations where id = ${id} for update`)[0]
+    if (!o) throw new UserError('Unknown company', 404)
+    if (o.demo) throw new UserError('The built-in Demo NBFC cannot be removed here. Remove its emails from ALLOWED_EMAILS instead.')
+    await tx`select set_config('loanguard.remove_company', ${id}, true)`
+    const ids = (await tx`select borrower_id from borrowers where org_id = ${id}`).map((r) => r.borrower_id)
+    const counts = { members: (await tx`select count(*)::int as n from org_members where org_id = ${id}`)[0].n, borrowers: ids.length }
+    await tx`delete from decisions where org_id = ${id}`
+    if (ids.length) for (const t of Object.keys(DATA_TABLES)) await tx`delete from ${tx(t)} where borrower_id in ${tx(ids)}`
+    await tx`delete from analysis_results where org_id = ${id}`
+    await tx`delete from data_uploads where org_id = ${id}`
+    await tx`delete from borrowers where org_id = ${id}`
+    await tx`delete from organisations where id = ${id}` // the team (org_members) goes with it
+    return { removed: o.name, ...counts }
+  })
+}
+
 /* ---------------- people ---------------- */
 export const listUsers = (sql, orgId) => sql`select email, org_id, role, name, added_by, added_at from org_members where org_id = ${orgId} order by added_at`
 

@@ -42,6 +42,8 @@ You need your Supabase project and its connection string. **Treat the connection
 
 Open your project → **SQL Editor** → **New query**. Open `supabase/migrations/20261221000000_loanguard_app.sql` in Notepad, copy everything, paste it into the editor, press **Run**. It says "Success". (Running it twice is harmless.)
 
+Then do the same with `supabase/migrations/20261222000000_remove_company.sql` (it lets the super admin remove a whole company; decisions otherwise stay impossible to edit or delete).
+
 Check: **Table Editor** now shows `organisations`, `org_members`, `decisions` and the others, and `borrowers` has an `org_id` column with `demo` in it.
 
 ### 2. Try it on your own computer first

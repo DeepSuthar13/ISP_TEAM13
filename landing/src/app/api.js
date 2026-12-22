@@ -47,6 +47,7 @@ export const api = {
 
   requests: () => j('/api/platform/requests'),
   review: (id, body) => post(`/api/platform/requests/${id}`, body),
+  removeCompany: (id) => post(`/api/platform/companies/${id}/remove`, {}),
 }
 
 // Runs both agents. The server streams progress lines, then the result.
