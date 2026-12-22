@@ -1,6 +1,7 @@
 // Google sign-in: the browser gets a signed ID token from Google; we ask Google whether it is genuine and meant for us.
 // This proves WHO the person is. Whether they may use LoanGuard (and as what) is decided in access.js.
-export const list = (v) => String(v || '').split(',').map((x) => x.trim().toLowerCase()).filter(Boolean)
+// A comma-separated setting. Anything after a # is a note, not part of the list (so a copied example line still works).
+export const list = (v) => String(v || '').split('#')[0].split(',').map((x) => x.trim().toLowerCase()).filter(Boolean)
 
 export async function verifyGoogle(credential, env, fetchImpl = fetch) {
   const clientId = env.GOOGLE_CLIENT_ID

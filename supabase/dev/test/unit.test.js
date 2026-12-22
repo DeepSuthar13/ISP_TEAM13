@@ -4,7 +4,11 @@ import http from 'node:http'
 import { allowedNumbers, checkNumbers, validateAnalysis, validateReader } from '../../functions/_shared/validate.js'
 import { getProvider, getProviders, geminiKeys } from '../../functions/_shared/llm.js'
 import { signToken, verifyToken } from '../../functions/_shared/session.js'
-import { verifyGoogle } from '../../functions/_shared/auth.js'
+import { verifyGoogle, list } from '../../functions/_shared/auth.js'
+import { loadEnv } from '../server.mjs'
+import { mkdtempSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { readForm } from '../../functions/_shared/borrowers.js'
 import { parseCsv, readFiles, templates, SPECS } from '../../functions/_shared/ingest.js'
 import { sampleFiles } from './helpers.js'
@@ -183,4 +187,13 @@ test('dates written day-first and Indian-style amounts are understood; a missing
   assert.equal(rows[0].narration, 'OPENING BALANCE'); assert.equal(rows[0].balance, 10000.5)
   assert.equal(rows[1].txn_date, '2026-03-05'); assert.equal(rows[1].debit, 1000.5); assert.equal(rows[2].credit, 500)
   assert.match(r.warnings.join(), /no opening balance/)
+})
+
+test('settings: a note after # is not part of the value (a copied example line still works)', () => {
+  assert.deepEqual(list('boss@lg.example   # the super admin'), ['boss@lg.example'])
+  assert.deepEqual(list(' A@x.example , b@y.example '), ['a@x.example', 'b@y.example'])
+  const dir = mkdtempSync(join(tmpdir(), 'lgenv-')), file = join(dir, '.env')
+  writeFileSync(file, 'LG_T_ONE=boss@lg.example   # who approves\r\nLG_T_TWO="keep # this"\nLG_T_THREE=abc#def\n# LG_T_FOUR=off\n')
+  loadEnv(file)
+  assert.equal(process.env.LG_T_ONE, 'boss@lg.example'); assert.equal(process.env.LG_T_TWO, 'keep # this'); assert.equal(process.env.LG_T_THREE, 'abc#def'); assert.equal(process.env.LG_T_FOUR, undefined)
 })

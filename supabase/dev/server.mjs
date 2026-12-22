@@ -23,7 +23,9 @@ export function loadEnv(file = join(here, '.env')) {
     if (line.trim().startsWith('#')) continue
     const m = line.match(/^\s*([A-Za-z0-9_]+)\s*=\s*(.*?)\s*$/)
     if (!m) continue
-    const v = m[2].replace(/^["']|["']$/g, '')
+    // "value" or 'value' as written; otherwise a space then # starts a note that is not part of the value
+    const q = m[2].match(/^(["'])(.*)\1/)
+    const v = q ? q[2] : m[2].replace(/\s+#.*$/, '').trim()
     if (v === '') continue
     names.push(m[1])
     if (process.env[m[1]] === undefined) process.env[m[1]] = v
@@ -81,7 +83,10 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     console.log(`LoanGuard backend running at http://localhost:${PORT}  (website: ${existsSync(join(site, 'app.html')) ? 'landing/dist' : 'not built: run "npm run build" in landing/'})`)
     console.log(`.env settings found: ${loaded.length ? loaded.join(', ') : 'none (file missing, empty or not named exactly .env)'}`)
     console.log(`Sign-in: ${process.env.GOOGLE_CLIENT_ID ? 'Google' : 'Google NOT set up'}${process.env.DEMO_LOGIN === 'on' ? ' + classroom email login for the Demo NBFC (DEMO_LOGIN=on)' : process.env.DEMO_LOGIN === 'all' ? ' + email login for EVERYONE (DEMO_LOGIN=all, testing only: no password)' : ''}.`)
-    if (list(process.env.PLATFORM_ADMINS).length) console.log(`Company requests go to: ${list(process.env.PLATFORM_ADMINS).join(', ')} (PLATFORM_ADMINS).`)
+    const supers = list(process.env.PLATFORM_ADMINS)
+    if (supers.length) console.log(`Super admin (company requests go here): ${supers.join(', ')}`)
+    const both = supers.filter((e) => list(process.env.ALLOWED_EMAILS).includes(e))
+    if (both.length) console.log(`Note: ${both.join(', ')} is also in ALLOWED_EMAILS. As super admin it only opens the company-requests page; remove it from ALLOWED_EMAILS to avoid confusion.`)
     if (!list(process.env.PLATFORM_ADMINS).length && !list(process.env.ALLOWED_EMAILS).length && !list(process.env.ALLOWED_DOMAINS).length) console.log('WARNING: nobody can sign in yet. Set ALLOWED_EMAILS (the Demo NBFC team) and/or PLATFORM_ADMINS (who approves new NBFCs).')
     const p = app.providers()
     if (p) console.log(`Transaction Reader: ${p.reader.name} / ${p.reader.model}\nAnalysis agent:     ${p.analyst.name} / ${p.analyst.model}${p.analyst.effort ? ' / effort ' + p.analyst.effort : ''}`)

@@ -90,6 +90,7 @@ export function createApp({ sql, env = ENV(), fetchImpl = fetch }) {
         if (f.rbi_reg.length < 5) bad.push('Enter the RBI certificate of registration number.')
         if (f.contact_name.length < 2) bad.push('Enter the name of the authorised person.')
         if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(f.contact_email)) bad.push('Enter a valid work email for the authorised person.')
+        if (list(env.PLATFORM_ADMINS).includes(f.contact_email)) bad.push('This email is LoanGuard’s super admin. Use the company admin’s own email.')
         if (bad.length) return fail(400, bad.join(' '))
         if (await db.tooManyRequests(sql, ip)) return fail(429, 'Too many requests from this address. Try again in an hour.')
         const o = await db.requestOrg(sql, f)
@@ -121,6 +122,7 @@ export function createApp({ sql, env = ENV(), fetchImpl = fetch }) {
       if (path === '/api/team' && req.method === 'POST') {
         if ((denied = only('admin'))) return denied
         const b = await body(req, 1e5)
+        if (list(env.PLATFORM_ADMINS).includes(text(b.email).toLowerCase())) return fail(400, 'This email is LoanGuard’s super admin. It cannot be part of a company team.')
         return json(200, await db.addUser(sql, { email: b.email, org_id: org, role: b.role, name: b.name, added_by: user.email }))
       }
       if (path === '/api/team/remove' && req.method === 'POST') {

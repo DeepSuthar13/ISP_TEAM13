@@ -259,6 +259,13 @@ test('API: sign-in, KYB, isolation between NBFCs, roles, adding borrowers with f
   assert.deepEqual(await typed('boss@platform.example'), [403, 'google_only'])
   assert.deepEqual(await typed('asha@sunrise.example'), [403, 'google_only'])
   assert.equal((await typed('team@demo.example'))[0], 200)
+
+  // the super admin is never a company account, even if its email is also on a team list
+  const both = createApp({ sql: d.sql, env: { ...env, ALLOWED_EMAILS: 'team@demo.example, boss@platform.example' } })
+  const bossBoth = await both.handle(new Request('http://x/api/auth/demo', { method: 'POST', body: JSON.stringify({ email: 'boss@platform.example' }) }))
+  assert.equal((await bossBoth.json()).user.role, 'platform')
+  assert.equal((await call('POST', '/api/team', { email: 'boss@platform.example', role: 'analyst' }, asha)).s, 400)
+  assert.equal((await call('POST', '/api/access-requests', { ...company, name: 'Boss Co', cin: 'U65929MH1995PLC123477', gstin: '27BOSSA1234G1Z5', pan: 'BOSSA1234G', rbi_reg: 'N-13.07777', contact_email: 'boss@platform.example' }, undefined, '6.6.6.6')).s, 400)
   assert.deepEqual((await call('GET', '/api/borrowers', undefined, asha)).j, [])
   assert.equal((await call('GET', '/api/borrowers/B004/data', undefined, asha)).s, 404)
   assert.deepEqual((await call('GET', '/api/decisions', undefined, asha)).j, [])
