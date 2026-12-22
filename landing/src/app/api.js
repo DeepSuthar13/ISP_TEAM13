@@ -46,6 +46,7 @@ export const api = {
 
   requests: () => j('/api/platform/requests'),
   review: (id, body) => post(`/api/platform/requests/${id}`, body),
+  resetAssessments: () => post('/api/analysis/reset', {}),
   removeCompany: (id) => post(`/api/platform/companies/${id}/remove`, {}),
 }
 

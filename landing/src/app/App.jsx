@@ -91,9 +91,17 @@ export default function App() {
     }
   }, [refresh])
 
+  // Reset: clear the team's saved assessments so every borrower can be assessed again
+  const resetAll = useCallback(async () => {
+    const r = await api.resetAssessments()
+    setResults({}); setRuns({})
+    await refresh()
+    return r
+  }, [refresh])
+
   const runAll = useCallback(async () => { for (const b of borrowers || []) if (b.data_status !== 'waiting') await run(b.id) }, [borrowers, run])
 
-  const ctx = useMemo(() => ({ user, role, status, borrowers, decisions, results, runs, run, runAll, loadCached, refresh, signOut }), [user, role, status, borrowers, decisions, results, runs, run, runAll, loadCached, refresh, signOut])
+  const ctx = useMemo(() => ({ user, role, status, borrowers, decisions, results, runs, run, runAll, resetAll, loadCached, refresh, signOut }), [user, role, status, borrowers, decisions, results, runs, run, runAll, resetAll, loadCached, refresh, signOut])
 
   const [page, a, b] = route
   const authed = !!user

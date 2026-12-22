@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { motion } from 'framer-motion'
 import { Tilt, Magnetic } from '../tree/ui.jsx'
 import { useApp, go } from './ctx.js'
@@ -15,7 +16,8 @@ export function Badges({ b }) {
 }
 
 export default function Borrowers() {
-  const { user, role, borrowers, status, runs, run, runAll, decisions } = useApp()
+  const { user, role, borrowers, status, runs, run, runAll, resetAll, decisions } = useApp()
+  const [resetting, setResetting] = useState(false)
   if (!borrowers) return <p className="muted">Loading borrowers…</p>
   const canRun = !!status?.configured && role !== 'auditor'
   const assessable = borrowers.filter((b) => b.data_status !== 'waiting')
@@ -34,6 +36,11 @@ export default function Borrowers() {
         <div className="pagehead__r">
           <span className="ap-tag">{borrowers.length} {borrowers.length === 1 ? 'borrower' : 'borrowers'}</span>
           {role === 'admin' && <a className="btn btn--ghost btn--sm" href="#/borrowers/new">+ Add borrower</a>}
+          {analysed > 0 && ['admin', 'analyst'].includes(role) && <button className="btn btn--ghost btn--sm" disabled={busy || resetting} title="Clear every saved assessment so all borrowers can be assessed again. Decisions are kept."
+            onClick={async () => {
+              if (!confirm(`Reset all ${analysed} saved ${analysed === 1 ? 'assessment' : 'assessments'}? Every borrower goes back to “not analysed yet” for your whole team, so they can be assessed again. Decisions already recorded are kept.`)) return
+              setResetting(true); try { await resetAll() } catch (e) { alert(e.message) } setResetting(false)
+            }}>{resetting ? 'Resetting…' : '↺ Reset assessments'}</button>}
           {assessable.length > 0 && role !== 'auditor' && <Magnetic className="btn btn--gold btn--sm" as="button" onClick={() => canRun && !busy && runAll()} aria-disabled={!canRun || busy}>
             {busy ? 'Assessing…' : analysed === assessable.length ? 'All borrowers assessed' : `Assess ${assessable.length - analysed} ${assessable.length - analysed === 1 ? 'borrower' : 'borrowers'}`}
           </Magnetic>}
