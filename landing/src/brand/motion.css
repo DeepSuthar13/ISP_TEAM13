@@ -1,0 +1,58 @@
+/* Motion and depth polish, layered over the light theme. Everything here is decorative and switched off for reduced motion. */
+.floaters { position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; }
+.fcoin { position: absolute; filter: drop-shadow(0 14px 14px rgba(120, 80, 10, 0.28)); opacity: 0.85; }
+.seal { position: absolute; color: #0b2a4a; opacity: 0.16; pointer-events: none; }
+.final { position: relative; overflow: hidden; isolation: isolate; }
+.final > * { position: relative; z-index: 1; }
+.final .seal { z-index: 0; left: 0; right: 0; margin: auto; top: 50%; transform: translateY(-50%); width: min(520px, 90vw); height: auto; opacity: 0.07; }
+
+/* buttons: a soft sheen sweeps across on hover */
+.btn { position: relative; overflow: hidden; }
+.btn::after { content: ''; position: absolute; inset: 0; background: linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, 0.55) 48%, transparent 66%); transform: translateX(-120%); transition: transform 0.7s cubic-bezier(0.16, 1, 0.3, 1); pointer-events: none; }
+.btn:hover::after { transform: translateX(120%); }
+
+/* verdict chips: "concerning" breathes, so it draws the eye first */
+.chip.v-concern { animation: chip-breathe 2.8s ease-in-out infinite; }
+@keyframes chip-breathe { 0%, 100% { box-shadow: 0 0 0 0 rgba(232, 87, 63, 0.35); } 50% { box-shadow: 0 0 0 7px rgba(232, 87, 63, 0); } }
+
+/* console nav links and cards */
+.ap-card { transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.35s, border-color 0.35s; }
+.ap-card:hover { border-color: rgba(18, 184, 134, 0.35); }
+
+@media (prefers-reduced-motion: reduce) {
+  .fcoin, .chip.v-concern, .btn::after { animation: none !important; transition: none !important; }
+  .floaters { display: none; }
+}
+
+/* shared keyframes (also used by the opening screen) */
+@keyframes caret { 50% { opacity: 0; } }
+@keyframes shine { 0% { transform: translateX(-120%); } 60%, 100% { transform: translateX(120%); } }
+@keyframes wiggle { 0%, 100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(-3px) rotate(-12deg); } }
+
+/* headings rise word by word */
+.wmask { display: inline-block; overflow: hidden; vertical-align: bottom; padding-bottom: 0.08em; margin-bottom: -0.08em; }
+.wword { display: inline-block; transform-origin: 0 100%; }
+.eyebrow--line { display: inline-flex; align-items: center; gap: 10px; }
+.eyebrow--line::before { content: ''; width: 28px; height: 2px; border-radius: 2px; background: linear-gradient(90deg, #12b886, #f5b83d); }
+
+/* rupee rail on the left edge */
+.rail { position: fixed; left: 22px; top: 18vh; height: 64vh; width: 36px; z-index: 20; pointer-events: none; }
+.rail__line { position: absolute; left: 17px; top: 0; bottom: 0; width: 2px; border-radius: 2px; background: rgba(11, 42, 74, 0.08); overflow: hidden; }
+.rail__fill { position: absolute; inset: 0; transform-origin: top; background: linear-gradient(180deg, #12b886, #4dabf7, #f5b83d); }
+.rail__dot { position: absolute; left: 13px; width: 10px; height: 10px; margin-top: -5px; border-radius: 50%; background: #fff; border: 2px solid #12b886; pointer-events: auto; }
+.rail__dot span { position: absolute; left: 20px; top: 50%; transform: translateY(-50%); white-space: nowrap; font: 600 11px Inter, system-ui, sans-serif; letter-spacing: 0.04em; color: #0b2a4a; background: #fff; padding: 4px 8px; border-radius: 8px; box-shadow: 0 6px 16px -8px rgba(11, 42, 74, 0.4); opacity: 0; transition: opacity 0.2s; pointer-events: none; }
+.rail__dot:hover span { opacity: 1; }
+.rail__coin { position: absolute; left: 0; filter: drop-shadow(0 6px 8px rgba(120, 80, 10, 0.35)); }
+@media (max-width: 1100px) { .rail { display: none; } }
+
+/* walking buddy in the corner */
+.buddy { position: fixed; right: 14px; bottom: 8px; z-index: 30; width: 150px; height: 190px; padding: 0; border: 0; background: transparent; cursor: pointer; }
+.buddy__stage { position: absolute; inset: 0; }
+.buddy__stage canvas { width: 100% !important; height: 100% !important; }
+.buddy__tip { position: absolute; right: 108px; top: 26px; width: max-content; max-width: 210px; padding: 9px 13px; border-radius: 14px 14px 4px 14px; background: #fff; color: #0b2a4a; font: 600 13px/1.35 Inter, system-ui, sans-serif; text-align: left; box-shadow: 0 14px 30px -14px rgba(11, 42, 74, 0.45); border: 1px solid rgba(11, 42, 74, 0.07); }
+.buddy:focus-visible { outline: 2px solid #12b886; outline-offset: 4px; border-radius: 16px; }
+
+/* drifting banknotes */
+.fnote { position: absolute; filter: drop-shadow(0 18px 18px rgba(11, 42, 74, 0.18)); opacity: 0.9; }
+@media (max-width: 900px) { .fnote { display: none; } }
+@media (prefers-reduced-motion: reduce) { .rail__coin, .buddy { display: none; } }

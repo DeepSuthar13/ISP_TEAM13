@@ -13,8 +13,15 @@
   - LoanGuard is an AI early-warning agent for small MSME loans (about ₹10 lakh to ₹3 crore) at banks and NBFCs. Lenders rarely watch these loans closely, so problems show up only after a payment is missed.
   - Every month, with the borrower's consent, the agent fetches GST returns and bank statements through the Account Aggregator network. It looks for warning signs such as missed GST filings, gaps between GST sales and bank credits, falling balances and bounced EMIs.
   - For each warning it writes a short alert memo for the credit analyst. The memo says what changed and the possible reasons, and links every figure to the exact GST return or bank entry behind it.
-  - Code, not the AI, does the SMA classification, alert thresholds and RBI deadline tracking. The analyst decides what to do: close the alert, watch-list the borrower, call them or escalate. The agent never contacts a borrower or changes a limit.
+  - The AI only assesses (safe, suspicious, concerning, insufficient data) with no fixed thresholds; it never advises an action. The analyst decides what to do: close the alert, watch-list the borrower, call them or escalate. The agent never contacts a borrower or changes a limit.
   - Buyers: risk teams at public sector banks, SIDBI and NBFCs in RBI's Upper and Middle Layers. RBI's 2026 fraud rules require these lenders to run an early-warning system.
+
+- Wireframe
+  - Colour mockup of the 10 screens, from sign in to recording the analyst's decision: [docs/wireframe/README.md](docs/wireframe/README.md) (PDF: [docs/wireframe/Group13_Wireframe.pdf](docs/wireframe/Group13_Wireframe.pdf)).
+  - Two AI agents: Transaction Reader (Claude Haiku, labels bank lines) and Analysis (Claude Sonnet, medium effort). The Analysis agent judges on its own with no thresholds (safe, suspicious, concerning, insufficient data), and a person makes every decision.
+
+- Run it
+  - Backend (Supabase: database + Edge Function) and set-up steps: [supabase/README.md](supabase/README.md). Website: [landing/README.md](landing/README.md). The console opens at `/app.html`.
 
 - Contribution
   - All members set up their laptops and signed up for the GitHub Student Developer Pack.

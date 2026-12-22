@@ -1,0 +1,16 @@
+.logo { display: inline-flex; align-items: center; gap: 11px; line-height: 1; }
+.logo__text { display: grid; gap: 3px; }
+.logo__word { font: 600 22px var(--display); letter-spacing: -0.02em; color: var(--navy, #0b2a4a); }
+.logo__word b { font-weight: 600; background: linear-gradient(95deg, #0b8f78, #12b886 55%, #0ca5a0); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.logo__tag { font: 600 8.5px var(--body); letter-spacing: 0.17em; text-transform: uppercase; color: #6b7f96; }
+.logomark { display: block; flex: none; filter: drop-shadow(0 8px 14px rgba(11, 42, 74, 0.28)); transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1), filter 0.5s; }
+.brand:hover .logomark { transform: translateY(-2px) rotate(-4deg) scale(1.05); filter: drop-shadow(0 12px 20px rgba(18, 184, 134, 0.4)); }
+.logomark--live .logomark__trend { stroke-dasharray: 60; stroke-dashoffset: 60; animation: lm-draw 1.4s 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+.logomark--live .logomark__spark { transform-origin: 49.5px 24.8px; opacity: 0; animation: lm-pop 0.5s 1.7s cubic-bezier(0.34, 1.56, 0.64, 1) forwards, lm-beat 3.2s 2.4s ease-in-out infinite; }
+.logomark--live .logomark__sheen { animation: lm-sheen 5.5s 2s ease-in-out infinite; }
+@keyframes lm-draw { to { stroke-dashoffset: 0; } }
+@keyframes lm-pop { from { opacity: 0; transform: scale(0.2); } to { opacity: 1; transform: scale(1); } }
+@keyframes lm-beat { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.35); } }
+@keyframes lm-sheen { 0% { transform: translateX(0) skewX(-18deg); } 40%, 100% { transform: translateX(120px) skewX(-18deg); } }
+@media (prefers-reduced-motion: reduce) { .logomark--live .logomark__trend { animation: none; stroke-dashoffset: 0; } .logomark--live .logomark__spark { animation: none; opacity: 1; } .logomark--live .logomark__sheen { animation: none; } }
+@media (max-width: 560px) { .logo__word { font-size: 18px; } .logo__tag { display: none; } }

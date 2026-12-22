@@ -1,0 +1,13 @@
+month,cibil_score,days_past_due_month_end,sma_status,new_enquiries_in_month,enquiries_last_6m,this_bank_emi_paid
+2025-12,750,0,Standard,0,0,Y
+2026-01,750,0,Standard,0,0,Y
+2026-02,754,0,Standard,0,0,Y
+2026-03,754,0,Standard,0,0,Y
+2026-04,755,0,Standard,0,0,Y
+2026-05,755,0,Standard,0,0,Y
+2026-06,757,0,Standard,0,0,Y
+2026-07,759,0,Standard,0,0,Y
+2026-08,759,0,Standard,1,1,Y
+2026-09,761,0,Standard,0,1,Y
+2026-10,759,0,Standard,0,1,Y
+2026-11,762,0,Standard,0,1,Y

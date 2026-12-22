@@ -1,0 +1,7 @@
+# Supabase CLI settings for this project. Run `supabase link --project-ref <your ref>` once, then see README.md.
+project_id = "loanguard"
+
+[functions.api]
+# People sign in with LoanGuard's own session tokens (Google sign-in + KYB roles), not with Supabase Auth,
+# so the Supabase gateway must not demand a Supabase JWT. The function checks its own token on every call.
+verify_jwt = false

@@ -1,0 +1,3 @@
+report_date,cibil_score,lender,loan_type,sanctioned,outstanding,emi,days_past_due,status,repayment_history_12m_dpd
+2026-12-01,734,Lender Bank (this loan),Business term loan,6000000,3633210,140000,0,Standard,000 000 000 000 000 000 000 000 000 000 000 000
+2026-12-01,734,Fictional NBFC Ltd,Vehicle loan,1200000,700000,28000,0,Standard,000 000 000 000 000 000 000 000 000 000 000 000
