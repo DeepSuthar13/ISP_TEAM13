@@ -34,9 +34,12 @@ export async function analyse(provider, caseFile, ids, trace) {
   let feedback = '', last = null
   for (let attempt = 1; attempt <= 2; attempt++) {
     const user = base + (feedback ? `\n\nYour previous answer broke these rules: ${feedback}\nFix them and answer again.` : '')
-    let parsed = null, res
+    let parsed = null, res, reply
+    // the service itself failed (out of quota, down, bad key): asking again is pointless, so hand over to the backup AI
+    try { reply = await provider.chat({ task: 'analyst', system: guidelinesOn() ? ANALYST_SYSTEM + '\n\n' + GUIDELINES_NOTE : ANALYST_SYSTEM, user, maxTokens: 12000, temperature: 0.2 }) }
+    catch (e) { trace.push({ step: 'analyst', attempt, ok: false, errors: [e.message], warnings: [] }); return { ok: false, attempts: attempt, errors: [e.message] } }
     try {
-      parsed = parseJson(await provider.chat({ task: 'analyst', system: guidelinesOn() ? ANALYST_SYSTEM + '\n\n' + GUIDELINES_NOTE : ANALYST_SYSTEM, user, maxTokens: 12000, temperature: 0.2 }))
+      parsed = parseJson(reply)
       res = validateAnalysis(parsed, { evidenceIds: ids, allowed })
     } catch (e) {
       res = { errors: [e.message], warnings: [] }

@@ -47,9 +47,10 @@ export async function runAnalysis(id, providers, { data, onProgress = () => {} }
   if (!b) throw new Error(`Unknown borrower ${id}`)
   const { reader, analyst } = providers
   const before = { reader: { ...reader.stats }, analyst: { ...analyst.stats } }
+  const extra = { calls: 0, input_tokens: 0, output_tokens: 0 } // what backup AIs used
   const usage = () => ({
     reader: { calls: reader.stats.calls - before.reader.calls, input_tokens: reader.stats.input_tokens - before.reader.input_tokens, output_tokens: reader.stats.output_tokens - before.reader.output_tokens },
-    analyst: { calls: analyst.stats.calls - before.analyst.calls, input_tokens: analyst.stats.input_tokens - before.analyst.input_tokens, output_tokens: analyst.stats.output_tokens - before.analyst.output_tokens },
+    analyst: { calls: analyst.stats.calls - before.analyst.calls + extra.calls, input_tokens: analyst.stats.input_tokens - before.analyst.input_tokens + extra.input_tokens, output_tokens: analyst.stats.output_tokens - before.analyst.output_tokens + extra.output_tokens },
   })
   const trace = []
   if (dataStatus(b).data_status === 'waiting') throw new Error('No data has been received for this borrower yet.')
@@ -73,13 +74,24 @@ export async function runAnalysis(id, providers, { data, onProgress = () => {} }
 
   onProgress({ stage: 'analyst' })
   const caseFile = buildCaseFile(b, facts, evidence)
-  let out
-  try { out = await analyse(analyst, caseFile, citableIds(facts, evidence), trace) }
-  catch (e) { out = { ok: false, errors: [e.message] } }
+  // The main AI first; if it fails or keeps breaking the rules, each backup AI (LLM_BACKUP) gets a full try in turn.
+  const ais = [analyst, ...(analyst.backups || [])]
+  const failures = []
+  let out = null, used = analyst
+  for (const [i, p] of ais.entries()) {
+    if (i > 0) { onProgress({ stage: 'analyst', backup: `${p.name} · ${p.model}` }); console.log(`  Main AI failed; trying backup AI ${i}: ${p.name} (${p.model})`) }
+    const before = { ...p.stats }
+    try { out = await analyse(p, caseFile, citableIds(facts, evidence), trace) }
+    catch (e) { out = { ok: false, errors: [e.message] } }
+    if (p !== analyst) for (const k of ['calls', 'input_tokens', 'output_tokens']) extra[k] += p.stats[k] - before[k]
+    if (out.ok) { used = p; break }
+    failures.push({ provider: p.name, model: p.model, error: out.errors.join('; ').slice(0, 400) })
+  }
+  if (failures.length && out.ok) Object.assign(result, { providers: { ...result.providers, analyst: summary(used) }, backup_used: { ...summary(used), after: failures } })
   if (!out.ok) {
-    // The AI could not give a valid answer: show the rule-based assessment, clearly labelled, and keep the reason.
+    // Every AI failed: show the rule-based assessment, clearly labelled, and keep the reasons.
     const agent = ruleAssessment(facts, evidence)
-    return { ...result, status: 'ok', engine: 'rules', ai_failure: `The Analysis agent could not give a valid answer: ${out.errors.join('; ')}`, agent, safety: { attempts: 0, warnings: [] }, trace, usage: usage(), duration_ms: Date.now() - t0 }
+    return { ...result, status: 'ok', engine: 'rules', ai_failure: failures.map((f) => `${f.provider} (${f.model}): ${f.error}`).join(' | '), ai_failures: failures, agent, safety: { attempts: 0, warnings: [] }, trace, usage: usage(), duration_ms: Date.now() - t0 }
   }
 
   return { ...result, status: 'ok', engine: 'ai', agent: out.analysis, safety: { attempts: out.attempts, warnings: out.warnings }, trace, usage: usage(), duration_ms: Date.now() - t0 }

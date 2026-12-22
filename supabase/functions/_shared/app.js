@@ -51,7 +51,7 @@ export function createApp({ sql, env = ENV(), fetchImpl = fetch }) {
     let m
     try {
       if (path === '/api/status')
-        return json(200, { google_client_id: env.GOOGLE_CLIENT_ID || null, demo_login: false, configured: !!providers, error: setupError, mock: providers?.reader.name === 'mock', reader: describe(providers?.reader), analyst: describe(providers?.analyst), database: 'postgres' })
+        return json(200, { google_client_id: env.GOOGLE_CLIENT_ID || null, demo_login: false, configured: !!providers, error: setupError, mock: providers?.reader.name === 'mock', reader: describe(providers?.reader), analyst: describe(providers?.analyst), backups: (providers?.analyst.backups || []).map(describe), backup_problems: providers?.analyst.backupProblems || [], database: 'postgres' })
       if (!path.startsWith('/api/')) return fail(404, 'Not found')
       if (!secret) return fail(500, 'The server is not finished being set up: SESSION_SECRET is missing. See supabase/README.md.')
 

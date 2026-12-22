@@ -103,11 +103,14 @@ const EFFORTS = ['low', 'medium', 'high', 'xhigh', 'max']
 const stats = () => ({ calls: 0, input_tokens: 0, output_tokens: 0 })
 
 // role: 'reader' | 'analyst' | undefined. Per-role env vars (READER_MODEL, ANALYST_EFFORT, ...) beat the shared ones (LLM_MODEL, LLM_EFFORT).
-export function getProvider(env = ENV(), role) {
+// over (used for backups) = { name, model, quick }: quick = give up fast (no waiting between retries) so the next AI gets its turn.
+export function getProvider(env = ENV(), role, over = null) {
   const cfg = settings(env)
-  const name = (env.LLM_PROVIDER || (env.ANTHROPIC_API_KEY ? 'anthropic' : '')).toLowerCase()
+  if (over?.quick) { cfg.waits = []; cfg.timeout = Math.min(cfg.timeout, onEdge ? 45000 : 90000) }
+  const backup = over && !over.main
+  const name = (backup ? over.name : (env.LLM_PROVIDER || (env.ANTHROPIC_API_KEY ? 'anthropic' : ''))).toLowerCase()
   const R = role ? role.toUpperCase() : null
-  const pick = (suffix) => (R && env[`${R}_${suffix}`]) || env[`LLM_${suffix}`]
+  const pick = (suffix) => backup ? (suffix === 'MODEL' ? over.model || env[`${name.toUpperCase()}_MODEL`] : env[`${name.toUpperCase()}_${suffix}`]) : (R && env[`${R}_${suffix}`]) || env[`LLM_${suffix}`]
   const model = pick('MODEL')
   if (!name) return null
 
@@ -118,7 +121,7 @@ export function getProvider(env = ENV(), role) {
     if (!keys.length) throw new Error('GEMINI_API_KEY is not set')
     const rot = { i: 0 }
     const m = model || 'gemini-3.5-flash-lite'
-    const base = env.LLM_BASE_URL || 'https://generativelanguage.googleapis.com/v1beta'
+    const base = (backup ? env[`${name.toUpperCase()}_BASE_URL`] : env.LLM_BASE_URL) || 'https://generativelanguage.googleapis.com/v1beta'
     const st = stats()
     return {
       name, model: m, role, stats: st,
@@ -141,7 +144,7 @@ export function getProvider(env = ENV(), role) {
     if (!key) throw new Error('ANTHROPIC_API_KEY is not set')
     const def = ANTHROPIC_DEFAULTS[role] || ANTHROPIC_DEFAULTS.analyst
     const m = model || def.model
-    const base = env.LLM_BASE_URL || 'https://api.anthropic.com/v1'
+    const base = (backup ? env[`${name.toUpperCase()}_BASE_URL`] : env.LLM_BASE_URL) || 'https://api.anthropic.com/v1'
     // Reasoning effort: low | medium | high | xhigh | max. Set it to "none" to leave it out (needed for older Claude models).
     const rawEffort = (pick('EFFORT') ?? def.effort).toString().toLowerCase()
     const effort = ['none', 'off', ''].includes(rawEffort) ? null : rawEffort
@@ -163,11 +166,12 @@ export function getProvider(env = ENV(), role) {
   }
 
   const d = DEFAULTS[name]
+  if (!d && backup) throw new Error(`unknown AI "${name}". Use gemini, anthropic, groq, openrouter, openai or ollama.`)
   if (!d) throw new Error(`Unknown LLM_PROVIDER "${name}". Use anthropic, gemini, ollama, groq, openrouter, openai or mock.`)
   const key = d.key ? env[d.key] : 'ollama'
   if (d.key && !key) throw new Error(`${d.key} is not set`)
   const m = model || d.model
-  const base = env.LLM_BASE_URL || d.base
+  const base = (backup ? env[`${name.toUpperCase()}_BASE_URL`] : env.LLM_BASE_URL) || d.base
   const st = stats()
   return {
     name, model: m, role, stats: st,
@@ -187,13 +191,61 @@ export function getProvider(env = ENV(), role) {
   }
 }
 
+// Backup AIs, tried in order when the main one fails: LLM_BACKUP=groq,openrouter  or with models: LLM_BACKUP=gemini:gemini-3.5-flash,anthropic
+// Each backup needs its own key (GROQ_API_KEY, OPENROUTER_API_KEY, ...). A backup whose key is missing is skipped and reported.
+export function backupList(env = ENV()) {
+  return String(env.LLM_BACKUP || '').split('#')[0].split(',').map((x) => x.trim()).filter(Boolean).map((x) => {
+    const i = x.indexOf(':')
+    return i > 0 ? { name: x.slice(0, i).trim().toLowerCase(), model: x.slice(i + 1).trim() || null } : { name: x.toLowerCase(), model: null }
+  })
+}
+export function getBackups(env = ENV(), role) {
+  const ok = [], problems = []
+  for (const b of backupList(env)) {
+    if (b.name === 'mock') { problems.push('mock cannot be a backup: it is not a real AI'); continue }
+    try { ok.push(getProvider(env, role, { ...b, quick: false })) } catch (e) { problems.push(`${b.name}: ${e.message}`) }
+  }
+  return { backups: ok, problems }
+}
+
+// Try each AI in turn for one call (used for the Transaction Reader). The main AI gives up fast when backups exist.
+function chain(list) {
+  if (list.length === 1) return list[0]
+  const [first] = list
+  const st = stats()
+  return {
+    ...first, stats: st, chain: list,
+    async chat(args) {
+      let last
+      for (const p of list) {
+        const before = { ...p.stats }
+        try { const r = await p.chat(args); add(st, p.stats, before); return r }
+        catch (e) { add(st, p.stats, before); last = e; console.log(`  ${p.name} (${p.model}) failed: ${e.message.slice(0, 160)}. Trying the backup AI...`) }
+      }
+      throw last
+    },
+  }
+}
+const add = (st, now, before) => { st.calls += now.calls - before.calls; st.input_tokens += now.input_tokens - before.input_tokens; st.output_tokens += now.output_tokens - before.output_tokens }
+
 // READER=patterns (default except with Claude) labels bank lines with built-in patterns, so no AI call is needed.
 // READER=ai uses the AI model for that step (12 calls per borrower).
 export function getProviders(env = ENV()) {
-  const analyst = getProvider(env, 'analyst')
+  const hasBackups = backupList(env).length > 0
+  const main = (role) => getProvider(env, role, null)
+  let analyst = main('analyst')
   if (!analyst) return null
+  const ab = getBackups(env, 'analyst')
+  // with backups, the main AI does not sit waiting on a busy service: it fails fast and the backup takes over
+  if (hasBackups && ab.backups.length) analyst = getProvider(env, 'analyst', { quick: true, main: true })
+  analyst.backups = ab.backups
+  analyst.backupProblems = ab.problems
   const mode = String(env.READER || (analyst.name === 'anthropic' || analyst.name === 'mock' ? 'ai' : 'patterns')).toLowerCase()
-  const reader = mode === 'ai' ? getProvider(env, 'reader') : patternProvider()
+  let reader = patternProvider()
+  if (mode === 'ai') {
+    const r = main('reader'), rb = getBackups(env, 'reader').backups
+    reader = rb.length ? chain([getProvider(env, 'reader', { quick: true, main: true }), ...rb]) : r
+  }
   reader.parallel = Number(env.READER_PARALLEL) || 0
   return { reader, analyst }
 }
