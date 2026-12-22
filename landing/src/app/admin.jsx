@@ -17,7 +17,7 @@ export function Platform() {
   const done = data.requests.filter((r) => r.status !== 'pending')
   return (
     <div>
-      <div className="pagehead"><div><h1>NBFC access requests</h1><p className="muted">Check each company before you approve it. Approving creates its workspace and makes its authorised person the admin.</p></div><span className="ap-tag">{pending.length} waiting</span></div>
+      <div className="pagehead"><div><h1>NBFC access requests</h1><p className="muted">Every company that asks for access lands here. Check its details, then give access or deny it. Giving access creates its workspace and lets its admin email sign in; nobody from the company can sign in before that.</p></div><span className="ap-tag">{pending.length} waiting</span></div>
       <div className="note" style={{ marginTop: 0, marginBottom: 18 }}><b>You cannot see any NBFC’s borrowers.</b> This role only approves companies. Their data stays inside their own workspace.</div>
       {pending.length === 0 && <div className="ap-card"><p className="empty">No requests waiting.</p></div>}
       {pending.map((r) => <Review key={r.id} r={r} checks={data.checks} done={load} />)}
@@ -27,7 +27,7 @@ export function Platform() {
             <thead><tr><th>Company</th><th>RBI registration</th><th>Outcome</th><th>By</th><th>When</th></tr></thead>
             <tbody>{done.map((r) => (
               <tr key={r.id}><td><b>{r.name}</b><small>{r.contact_name} · {r.contact_email}</small></td><td>{r.rbi_reg}</td>
-                <td><span className={`chip ${r.status === 'approved' ? 'v-safe' : 'v-fail'}`}>{r.status}</span>{r.review_note && <small>{r.review_note}</small>}</td><td>{r.reviewed_by}</td><td>{when(r.reviewed_at)}</td></tr>))}</tbody>
+                <td><span className={`chip ${r.status === 'approved' ? 'v-ok' : 'v-fail'}`}>{r.status === 'approved' ? 'access given' : 'denied'}</span>{r.review_note && <small>{r.review_note}</small>}</td><td>{r.reviewed_by}</td><td>{when(r.reviewed_at)}</td></tr>))}</tbody>
           </table>
         </div>
       )}
@@ -63,9 +63,9 @@ function Review({ r, checks, done }) {
           <p className="muted small">Look the company up on the RBI and MCA websites yourself. Do not rely on the numbers typed in the form, and call back on contact details you found, not the ones in the request.</p>
         </div>
       </div>
-      <label className="notefield">Note (required if you reject)<input value={note} onChange={(e) => setNote(e.target.value)} placeholder="For example: RBI registration not found on the list." /></label>
+      <label className="notefield">Reason (required if you deny)<input value={note} onChange={(e) => setNote(e.target.value)} placeholder="For example: RBI registration not found on the list." /></label>
       {err && <div className="note note--bad">{err}</div>}
-      <div className="btnrow"><button className="btn btn--gold" disabled={!all || busy} onClick={() => act('approve')}>Approve and create workspace</button><button className="btn btn--ghost" disabled={busy} onClick={() => act('reject')}>Reject</button></div>
+      <div className="btnrow"><button className="btn btn--gold" disabled={!all || busy} onClick={() => act('approve')}>Give access</button><button className="btn btn--ghost" disabled={busy} onClick={() => act('reject')}>Deny</button></div>
     </motion.div>
   )
 }

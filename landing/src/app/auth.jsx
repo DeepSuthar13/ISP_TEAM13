@@ -56,7 +56,7 @@ export function SignIn({ onSignIn, googleClientId, demoLogin }) {
             : <button type="button" className="gbtn" disabled title="Google sign-in is switched on by the administrator"><GoogleG />Continue with Google</button>}
           {!googleClientId && <p className="muted small center" style={{ marginTop: 8 }}>Google sign-in has not been switched on for this server yet.</p>}
           {busy && <p className="muted small center">Checking…</p>}
-          {err && <div className={`note ${err.code === 'pending' ? '' : 'note--bad'}`}>{err.text}{err.code === 'no_access' && <> <a href="#/request-access"><b>Request access for your company →</b></a></>}</div>}
+          {err && <div className={`note ${err.code === 'pending' ? '' : 'note--bad'}`}>{err.text}{(err.code === 'no_access' || err.code === 'denied') && <> <a href="#/request-access"><b>{err.code === 'denied' ? 'Send a new request →' : 'Request access for your company →'}</b></a></>}</div>}
           {demoLogin && (
             <form onSubmit={(e) => { e.preventDefault(); attempt(() => api.demoLogin(email)) }}>
               <div className="or">classroom sign-in</div>
@@ -106,7 +106,7 @@ export function RequestAccess() {
               <li>We sign the service and data processing agreement with you</li>
               <li>Your admin signs in with Google using <b>{f.contact_email}</b>, then adds the rest of your team</li>
             </ol>
-            <div className="note"><b>Prototype.</b> The checking is done by hand by the platform administrator in this demo. No email is sent.</div>
+            <div className="note">Your request now waits in the LoanGuard administrator’s account, who gives access or denies it. Until access is given, signing in with <b>{f.contact_email}</b> shows “Your request is not approved yet”. No email is sent.</div>
             <div className="btnrow"><a className="btn btn--gold" href="#/signin">Back to sign in</a></div>
           </div>
         ) : (

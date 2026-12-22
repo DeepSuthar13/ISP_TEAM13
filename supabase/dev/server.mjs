@@ -80,7 +80,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   server.listen(PORT, () => {
     console.log(`LoanGuard backend running at http://localhost:${PORT}  (website: ${existsSync(join(site, 'app.html')) ? 'landing/dist' : 'not built: run "npm run build" in landing/'})`)
     console.log(`.env settings found: ${loaded.length ? loaded.join(', ') : 'none (file missing, empty or not named exactly .env)'}`)
-    console.log(`Sign-in: ${process.env.GOOGLE_CLIENT_ID ? 'Google' : 'Google NOT set up'}${process.env.DEMO_LOGIN === 'on' ? ' + classroom email login (DEMO_LOGIN=on)' : ''}.`)
+    console.log(`Sign-in: ${process.env.GOOGLE_CLIENT_ID ? 'Google' : 'Google NOT set up'}${process.env.DEMO_LOGIN === 'on' ? ' + classroom email login for the Demo NBFC (DEMO_LOGIN=on)' : process.env.DEMO_LOGIN === 'all' ? ' + email login for EVERYONE (DEMO_LOGIN=all, testing only: no password)' : ''}.`)
+    if (list(process.env.PLATFORM_ADMINS).length) console.log(`Company requests go to: ${list(process.env.PLATFORM_ADMINS).join(', ')} (PLATFORM_ADMINS).`)
     if (!list(process.env.PLATFORM_ADMINS).length && !list(process.env.ALLOWED_EMAILS).length && !list(process.env.ALLOWED_DOMAINS).length) console.log('WARNING: nobody can sign in yet. Set ALLOWED_EMAILS (the Demo NBFC team) and/or PLATFORM_ADMINS (who approves new NBFCs).')
     const p = app.providers()
     if (p) console.log(`Transaction Reader: ${p.reader.name} / ${p.reader.model}\nAnalysis agent:     ${p.analyst.name} / ${p.analyst.model}${p.analyst.effort ? ' / effort ' + p.analyst.effort : ''}`)

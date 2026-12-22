@@ -53,13 +53,13 @@ export async function reviewOrg(sql, id, { action, checks, note, by }) {
     const why = String(note || '').trim()
     let status
     if (action === 'approve') {
-      if (CHECKS.some(([k]) => !ticked[k])) throw new UserError('Tick every verification check before approving.')
+      if (CHECKS.some(([k]) => !ticked[k])) throw new UserError('Tick every verification check before giving access.')
       status = 'approved'
       const email = lower(o.contact_email)
       if ((await tx`select 1 from org_members where email = ${email}`).length) throw new UserError('This email already belongs to a LoanGuard team.')
       await tx`insert into org_members (email, org_id, role, name, added_by) values (${email}, ${o.id}, 'admin', ${o.contact_name}, ${by})`
     } else if (action === 'reject') {
-      if (!why) throw new UserError('Add a short reason for rejecting.')
+      if (!why) throw new UserError('Add a short reason for denying.')
       status = 'rejected'
     } else throw new UserError('Unknown action')
     return orgOut((await tx`update organisations set status = ${status}, checks = ${tx.json(ticked)}, reviewed_by = ${by}, reviewed_at = now(), review_note = ${why} where id = ${id} returning *`)[0])
@@ -106,7 +106,8 @@ export async function membership(sql, email) {
   const r = (await sql`select m.role, m.name, o.id, o.name as org_name, o.demo from org_members m join organisations o on o.id = m.org_id where m.email = ${lower(email)} and o.status = 'approved'`)[0]
   return r ? { org: { id: r.id, name: r.org_name, demo: r.demo }, role: r.role, name: r.name } : null
 }
-export const pendingFor = async (sql, email) => (await sql`select * from organisations where status = 'pending' and lower(contact_email) = ${lower(email)} limit 1`)[0] || null
+// The latest access request made with this email (pending, or denied), so sign-in can say where it stands.
+export const requestFor = async (sql, email) => (await sql`select * from organisations where not demo and status in ('pending', 'rejected') and lower(contact_email) = ${lower(email)} order by (status = 'pending') desc, created_at desc limit 1`)[0] || null
 
 // Stops one address flooding the approval list: at most `limit` requests an hour.
 export async function tooManyRequests(sql, ip, limit = 5) {

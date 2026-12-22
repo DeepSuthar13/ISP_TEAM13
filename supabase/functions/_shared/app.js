@@ -51,7 +51,7 @@ export function createApp({ sql, env = ENV(), fetchImpl = fetch }) {
     let m
     try {
       if (path === '/api/status')
-        return json(200, { google_client_id: env.GOOGLE_CLIENT_ID || null, demo_login: env.DEMO_LOGIN === 'on', configured: !!providers, error: setupError, mock: providers?.reader.name === 'mock', reader: describe(providers?.reader), analyst: describe(providers?.analyst), database: 'postgres' })
+        return json(200, { google_client_id: env.GOOGLE_CLIENT_ID || null, demo_login: env.DEMO_LOGIN === 'on' || env.DEMO_LOGIN === 'all', configured: !!providers, error: setupError, mock: providers?.reader.name === 'mock', reader: describe(providers?.reader), analyst: describe(providers?.analyst), database: 'postgres' })
       if (!path.startsWith('/api/')) return fail(404, 'Not found')
       if (!secret) return fail(500, 'The server is not finished being set up: SESSION_SECRET is missing. See supabase/README.md.')
 
@@ -62,12 +62,16 @@ export function createApp({ sql, env = ENV(), fetchImpl = fetch }) {
         const a = await resolveAccess(sql, id, env)
         return a.ok ? json(200, await issue(a.user)) : fail(403, a.error, { code: a.code })
       }
-      // Classroom switch (DEMO_LOGIN=on): sign in with an email that already has access, no Google needed. Off by default.
+      // Classroom switch: sign in by typing an email, no Google and no password. Off by default.
+      //   DEMO_LOGIN=on  -> only the built-in Demo NBFC team. The platform administrator and approved NBFCs must use Google,
+      //                     because anyone could type their email.
+      //   DEMO_LOGIN=all -> everyone, for testing on your own computer only.
       if (path === '/api/auth/demo' && req.method === 'POST') {
-        if (env.DEMO_LOGIN !== 'on') return fail(404, 'Not available')
+        if (env.DEMO_LOGIN !== 'on' && env.DEMO_LOGIN !== 'all') return fail(404, 'Not available')
         const email = text((await body(req, 1e5)).email).toLowerCase()
         if (!/^[^@\s]+@[^@\s]+$/.test(email)) return fail(400, 'Enter an email address.')
         const a = await resolveAccess(sql, { email, name: email.split('@')[0].replace(/[._-]+/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()), via: 'demo' }, env)
+        if (a.ok && env.DEMO_LOGIN !== 'all' && !a.user.org?.demo) return fail(403, 'This account must sign in with Google, so we know the email really belongs to you.', { code: 'google_only' })
         return a.ok ? json(200, await issue(a.user)) : fail(403, a.error, { code: a.code })
       }
 

@@ -177,7 +177,7 @@ test('if the analyst keeps breaking the rules, a labelled rule-based result is s
 /* ---------------- the API, end to end, against Postgres ---------------- */
 test('API: sign-in, KYB, isolation between NBFCs, roles, adding borrowers with files, analysis, decisions', async (t) => {
   if (needDb(t)) return
-  const env = { LLM_PROVIDER: 'mock', DEMO_LOGIN: 'on', ALLOWED_EMAILS: 'team@demo.example', PLATFORM_ADMINS: 'boss@platform.example', SESSION_SECRET: 'test-secret' }
+  const env = { LLM_PROVIDER: 'mock', DEMO_LOGIN: 'all', ALLOWED_EMAILS: 'team@demo.example', PLATFORM_ADMINS: 'boss@platform.example', SESSION_SECRET: 'test-secret' }
   const app = createApp({ sql: d.sql, env })
   let n = 0
   const call = async (method, p, body, token, ip = `10.0.0.${++n}`) => {
@@ -243,6 +243,22 @@ test('API: sign-in, KYB, isolation between NBFCs, roles, adding borrowers with f
   assert.equal((await call('POST', `/api/platform/requests/${mine.id}`, { action: 'approve', checks: allChecks }, boss)).s, 400) // already decided
   const asha = await login('asha@sunrise.example')
   assert.equal((await call('GET', '/api/me', undefined, asha)).j.role, 'admin')
+
+  // a denied company is told so, with the reason, and the reason is required
+  const zed = { ...company, name: 'Zed Finance', cin: 'U65929MH1995PLC123499', gstin: '27ZEDAB1234G1Z5', pan: 'ZEDAB1234G', rbi_reg: 'N-13.09999', contact_email: 'zed@zed.example' }
+  assert.equal((await call('POST', '/api/access-requests', zed, undefined, '7.7.7.7')).s, 200)
+  const zedReq = (await call('GET', '/api/platform/requests', undefined, boss)).j.requests.find((r) => r.contact_email === 'zed@zed.example')
+  assert.equal((await call('POST', `/api/platform/requests/${zedReq.id}`, { action: 'reject' }, boss)).s, 400)
+  assert.equal((await call('POST', `/api/platform/requests/${zedReq.id}`, { action: 'reject', note: 'RBI registration not found' }, boss)).s, 200)
+  const denied = await call('POST', '/api/auth/demo', { email: 'zed@zed.example' })
+  assert.equal(denied.s, 403); assert.equal(denied.j.code, 'denied'); assert.match(denied.j.error, /RBI registration not found/)
+
+  // DEMO_LOGIN=on: typing an email works only for the Demo NBFC; the platform administrator and real NBFCs need Google
+  const strict = createApp({ sql: d.sql, env: { ...env, DEMO_LOGIN: 'on' } })
+  const typed = async (email) => { const r = await strict.handle(new Request('http://x/api/auth/demo', { method: 'POST', body: JSON.stringify({ email }) })); return [r.status, (await r.json()).code] }
+  assert.deepEqual(await typed('boss@platform.example'), [403, 'google_only'])
+  assert.deepEqual(await typed('asha@sunrise.example'), [403, 'google_only'])
+  assert.equal((await typed('team@demo.example'))[0], 200)
   assert.deepEqual((await call('GET', '/api/borrowers', undefined, asha)).j, [])
   assert.equal((await call('GET', '/api/borrowers/B004/data', undefined, asha)).s, 404)
   assert.deepEqual((await call('GET', '/api/decisions', undefined, asha)).j, [])
