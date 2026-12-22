@@ -93,6 +93,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     if (!list(process.env.PLATFORM_ADMINS).length && !list(process.env.ALLOWED_EMAILS).length && !list(process.env.ALLOWED_DOMAINS).length) console.log('WARNING: nobody can sign in yet. Set ALLOWED_EMAILS (the Demo NBFC team) and/or PLATFORM_ADMINS (who approves new NBFCs).')
     const p = app.providers()
     if (p) console.log(`Transaction Reader: ${p.reader.name} / ${p.reader.model}\nAnalysis agent:     ${p.analyst.name} / ${p.analyst.model}${p.analyst.effort ? ' / effort ' + p.analyst.effort : ''}`)
-    else console.log(`No AI configured${app.setupError() ? ' (' + app.setupError() + ')' : ''}. See supabase/README.md`)
+    if (p) for (const [i, b] of (p.analyst.backups || []).entries()) console.log(`Backup AI ${i + 1}: ${b.name} / ${b.model} (used only if the AI before it fails)`)
+    if (p) for (const x of p.analyst.backupProblems || []) console.log(`Backup AI skipped: ${x}`)
+    if (!p) console.log(`No AI configured${app.setupError() ? ' (' + app.setupError() + ')' : ''}. See supabase/README.md`)
   })
 }

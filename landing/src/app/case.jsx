@@ -197,7 +197,8 @@ function StepAnalysis({ id, result, run, failed, viewEvidence }) {
   const a = result.agent
     return (
     <div className="analysis">
-      {result.engine === 'rules' && <div className="ap-banner ap-banner--bad"><b>Quick check only.</b> The detailed assessment was unavailable, so this result comes from simple checks on the numbers.</div>}
+      {result.engine === 'rules' && <div className="ap-banner ap-banner--bad"><b>Quick check only.</b> {result.ai_failures?.length > 1 ? `The main AI and ${result.ai_failures.length - 1 === 1 ? 'the backup AI' : `all ${result.ai_failures.length - 1} backup AIs`} failed` : 'The AI could not give an answer'}, so this result comes from simple checks on the numbers. Run the assessment again later.{result.ai_failures?.length > 0 && <small className="muted" style={{ display: 'block', marginTop: 6 }}>{result.ai_failures.map((f) => `${f.provider}: ${f.error.slice(0, 120)}`).join(' · ')}</small>}</div>}
+      {result.backup_used && <div className="ap-banner"><b>Assessed by the backup AI</b> ({result.backup_used.name} · {result.backup_used.model}) because the main AI did not answer{result.backup_used.after?.[0] ? `: ${result.backup_used.after[0].error.slice(0, 100)}` : ''}.</div>}
       <Card className="verdictcard" accent={VERDICTS[a.verdict]?.cls}>
         <div className="verdictcard__l"><span className="small muted">Assessment</span><VerdictChip v={a.verdict} big /></div>
         <div className="verdictcard__m"><h2>{a.headline}</h2></div>

@@ -9,7 +9,7 @@ import { loadData } from '../../functions/_shared/db.js'
 import { getBorrower } from '../../functions/_shared/data.js'
 import { computeFacts } from '../../functions/_shared/features.js'
 import { allowedNumbers, checkNumbers } from '../../functions/_shared/validate.js'
-import { getProvider } from '../../functions/_shared/llm.js'
+import { getProvider, getProviders } from '../../functions/_shared/llm.js'
 import { runAnalysis } from '../../functions/_shared/pipeline.js'
 import { readByPatterns } from '../../functions/_shared/patterns.js'
 import { ruleAssessment } from '../../functions/_shared/fallback.js'
@@ -148,6 +148,45 @@ test('Claude path: Haiku reads, Sonnet at medium effort judges, bad answers are 
   assert.equal(r.facts.windows.full_12_months.emi_returned_count, 2); assert.equal(r.reader.safety.every_line_once, true)
 })
 
+/* ---------------- backup AI: when the main AI fails, the next one in LLM_BACKUP runs the assessment ---------------- */
+function fakeServer(handler) {
+  const hits = []
+  const srv = http.createServer(async (req, res) => {
+    let raw = ''
+    for await (const c of req) raw += c
+    hits.push({ url: req.url, body: JSON.parse(raw || '{}') })
+    const [code, out] = await handler(JSON.parse(raw || '{}'), hits.length)
+    res.writeHead(code, { 'content-type': 'application/json' }); res.end(JSON.stringify(out))
+  })
+  return new Promise((r) => srv.listen(0, () => r({ srv, hits, base: `http://127.0.0.1:${srv.address().port}` })))
+}
+const openaiReply = (text) => [200, { choices: [{ message: { content: text } }], usage: { prompt_tokens: 10, completion_tokens: 5 } }]
+
+test('backup AI: the main AI is out of quota, so the backup gives the assessment; if every AI fails, the labelled rule result is shown', async (t) => {
+  if (needDb(t)) return
+  const gem = await fakeServer(async () => [429, { error: { message: 'Resource exhausted' } }])
+  const groq = await fakeServer(async (body) => openaiReply(await goodAnalyst(body.messages[1].content)))
+  const bad = await fakeServer(async () => openaiReply('{"verdict":"maybe"}'))
+  t.after(() => { for (const x of [gem, groq, bad]) stop(x.srv) })
+  const env = { LLM_PROVIDER: 'gemini', GEMINI_API_KEY: 'g1', LLM_BASE_URL: gem.base, LLM_RETRY_WAITS_MS: '10,10', LLM_BACKUP: 'groq:llama-test, openrouter', GROQ_API_KEY: 'q', GROQ_BASE_URL: groq.base }
+  const pv = getProviders(env)
+  assert.deepEqual(pv.analyst.backups.map((b) => [b.name, b.model]), [['groq', 'llama-test']])
+  assert.match(pv.analyst.backupProblems.join(), /openrouter: OPENROUTER_API_KEY is not set/)
+  const progress = []
+  const r = await runAnalysis('B002', pv, { data, onProgress: (p) => progress.push(p) })
+  assert.equal(r.status, 'ok'); assert.equal(r.engine, 'ai'); assert.equal(r.agent.verdict, 'concerning')
+  assert.equal(r.backup_used.name, 'groq'); assert.equal(r.providers.analyst.name, 'groq'); assert.match(r.backup_used.after[0].error, /429/)
+  assert.equal(gem.hits.length, 1) // with a backup ready, the busy main AI is not waited on
+  assert.ok(progress.some((p) => p.backup === 'groq · llama-test'))
+  assert.equal(r.usage.analyst.calls, 1)
+  // the backup also breaks the rules twice: only now is the rule-based result shown, with every reason
+  const r2 = await runAnalysis('B002', getProviders({ ...env, GROQ_BASE_URL: bad.base }), { data })
+  assert.equal(r2.engine, 'rules'); assert.equal(r2.ai_failures.length, 2); assert.match(r2.ai_failure, /gemini .*\| groq/)
+  // no backup configured: behaves as before
+  assert.deepEqual(getProviders({ LLM_PROVIDER: 'mock' }).analyst.backups, [])
+  assert.match(getProviders({ LLM_PROVIDER: 'mock', LLM_BACKUP: 'mock' }).analyst.backupProblems[0], /not a real AI/)
+})
+
 test('prompt injection inside a bank narration reaches only the reader, as data', async (t) => {
   if (needDb(t)) return
   const copy = structuredClone(data)
@@ -167,7 +206,7 @@ test('if the analyst keeps breaking the rules, a labelled rule-based result is s
   let s = await fakeClaude(async (kind, n, user) => (kind === 'reader' ? goodReader(user) : JSON.stringify({ verdict: 'concerning', explanation: 'Call the borrower now.', key_signals: [] })))
   const r = await runAnalysis('B003', providersFor(s.base), { data })
   stop(s.srv)
-  assert.equal(r.status, 'ok'); assert.equal(r.engine, 'rules'); assert.equal(r.agent.source, 'rules'); assert.match(r.ai_failure, /could not give a valid answer/)
+  assert.equal(r.status, 'ok'); assert.equal(r.engine, 'rules'); assert.equal(r.agent.source, 'rules'); assert.match(r.ai_failure, /^anthropic \(claude-sonnet-5-5\): key_signals/)
   s = await fakeClaude(async () => JSON.stringify({ labels: [] }))
   const r2 = await runAnalysis('B001', providersFor(s.base), { data })
   stop(s.srv)
