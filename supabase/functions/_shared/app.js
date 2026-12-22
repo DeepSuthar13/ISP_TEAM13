@@ -91,6 +91,7 @@ export function createApp({ sql, env = ENV(), fetchImpl = fetch }) {
         if (f.contact_name.length < 2) bad.push('Enter the name of the authorised person.')
         if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(f.contact_email)) bad.push('Enter a valid work email for the authorised person.')
         if (list(env.PLATFORM_ADMINS).includes(f.contact_email)) bad.push('This email is LoanGuard’s super admin. Use the company admin’s own email.')
+        if (!bad.length) { const has = await resolveAccess(sql, { email: f.contact_email, name: f.contact_name }, env); if (has.ok && has.user.org) bad.push(`${f.contact_email} already has access as part of ${has.user.org.name}. Sign in instead of requesting again.`) }
         if (bad.length) return fail(400, bad.join(' '))
         if (await db.tooManyRequests(sql, ip)) return fail(429, 'Too many requests from this address. Try again in an hour.')
         const o = await db.requestOrg(sql, f)
@@ -109,7 +110,7 @@ export function createApp({ sql, env = ENV(), fetchImpl = fetch }) {
       // platform administrators: approve NBFCs after checking them (KYB). No access to any borrower data.
       if (path === '/api/platform/requests' && req.method === 'GET') {
         if ((denied = only('platform'))) return denied
-        return json(200, { checks: CHECKS.map(([key, label]) => ({ key, label })), requests: await db.listOrgs(sql) })
+        return json(200, { checks: CHECKS.map(([key, label]) => ({ key, label })), requests: await db.listCompanies(sql, list(env.ALLOWED_EMAILS).filter((e) => !list(env.PLATFORM_ADMINS).includes(e))) })
       }
       if ((m = path.match(/^\/api\/platform\/requests\/([a-z0-9-]+)$/)) && req.method === 'POST') {
         if ((denied = only('platform'))) return denied

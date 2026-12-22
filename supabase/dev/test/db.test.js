@@ -265,6 +265,15 @@ test('API: sign-in, KYB, isolation between NBFCs, roles, adding borrowers with f
   const bossBoth = await both.handle(new Request('http://x/api/auth/demo', { method: 'POST', body: JSON.stringify({ email: 'boss@platform.example' }) }))
   assert.equal((await bossBoth.json()).user.role, 'platform')
   assert.equal((await call('POST', '/api/team', { email: 'boss@platform.example', role: 'analyst' }, asha)).s, 400)
+  // the super admin sees every company: the requests and the built-in Demo NBFC (access already given, with its admins)
+  const all = (await call('GET', '/api/platform/requests', undefined, boss)).j.requests
+  const demoCo = all.find((r) => r.built_in)
+  assert.equal(demoCo.status, 'approved'); assert.deepEqual(demoCo.admins, ['team@demo.example'])
+  assert.deepEqual(all.find((r) => r.contact_email === 'asha@sunrise.example' && r.status === 'approved').admins, ['asha@sunrise.example'])
+  assert.equal((await call('POST', `/api/platform/requests/${demoCo.id}`, { action: 'reject', note: 'x' }, boss)).s, 400) // cannot be re-decided
+  // an email that already has access cannot ask again for a new company
+  const reAsk = await call('POST', '/api/access-requests', { ...company, name: 'Team Again', cin: 'U65929MH1995PLC123466', gstin: '27TEAMA1234G1Z5', pan: 'TEAMA1234G', rbi_reg: 'N-13.06666', contact_email: 'team@demo.example' }, undefined, '5.5.5.5')
+  assert.equal(reAsk.s, 400); assert.match(reAsk.j.error, /already has access/)
   assert.equal((await call('POST', '/api/access-requests', { ...company, name: 'Boss Co', cin: 'U65929MH1995PLC123477', gstin: '27BOSSA1234G1Z5', pan: 'BOSSA1234G', rbi_reg: 'N-13.07777', contact_email: 'boss@platform.example' }, undefined, '6.6.6.6')).s, 400)
   assert.deepEqual((await call('GET', '/api/borrowers', undefined, asha)).j, [])
   assert.equal((await call('GET', '/api/borrowers/B004/data', undefined, asha)).s, 404)

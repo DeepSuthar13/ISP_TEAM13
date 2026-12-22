@@ -29,7 +29,17 @@ const rid = () => Array.from(crypto.getRandomValues(new Uint8Array(4)), (b) => b
 const orgOut = (o) => o && { ...o, checks: o.checks || {} }
 
 /* ---------------- organisations (KYB) ---------------- */
-export const listOrgs = async (sql) => (await sql`select * from organisations where not demo order by created_at desc`).map(orgOut)
+// Every company, for the super admin: the requests, plus the built-in Demo NBFC that existed before requests did.
+// Each carries its admins' emails (who signs in as that company's admin) and nothing else about its team or data.
+export async function listCompanies(sql, demoAdmins = []) {
+  const orgs = (await sql`select * from organisations order by demo desc, created_at desc`).map(orgOut)
+  const admins = await sql`select org_id, email from org_members where role = 'admin' order by added_at`
+  const of = (id) => admins.filter((a) => a.org_id === id).map((a) => a.email)
+  return orgs.map((o) => o.demo
+    ? { ...o, status: 'approved', built_in: true, admins: [...new Set([...demoAdmins, ...of(o.id)])], contact_email: demoAdmins[0] || of(o.id)[0] || null,
+        reviewed_by: 'set up before company requests', reviewed_at: o.created_at }
+    : { ...o, admins: o.status === 'approved' ? of(o.id) : [] })
+}
 export const getOrg = async (sql, id) => orgOut((await sql`select * from organisations where id = ${id}`)[0])
 
 export async function requestOrg(sql, f) {

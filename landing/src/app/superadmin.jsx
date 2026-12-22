@@ -60,8 +60,8 @@ export function SuperAdmin() {
             {shown.map((r) => (
               <button key={r.id} className={'sa-item' + (current?.id === r.id ? ' on' : '')} onClick={() => setSel(r.id)}>
                 <span className="sa-item__top"><b>{r.name}</b><span className={'chip ' + STATUS[r.status].cls}>{STATUS[r.status].label}</span></span>
-                <small>{r.contact_email}</small>
-                <small className="muted">asked {when(r.created_at)}</small>
+                <small>{r.contact_email || 'no admin email set'}</small>
+                <small className="muted">{r.built_in ? 'existing company · set up before requests' : `asked ${when(r.created_at)}`}</small>
               </button>))}
           </div>
           <AnimatePresence mode="wait">
@@ -93,22 +93,27 @@ function Detail({ r, checks, done }) {
   return (
     <div className="ap-card sa-detail">
       <div className="sa-detail__head">
-        <div><h2>{r.name}</h2><small className="muted">Request {r.id} · asked {when(r.created_at)}</small></div>
+        <div><h2>{r.name}</h2><small className="muted">{r.built_in ? 'Existing company, set up before company requests' : `Request ${r.id} · asked ${when(r.created_at)}`}</small></div>
         <span className={'chip chip--big ' + STATUS[r.status].cls}>{STATUS[r.status].label}</span>
       </div>
-      <h4>What the company entered</h4>
+      {r.built_in && <div className="note">This company was set up when LoanGuard was installed, before companies could request access, so it never went through a request. It already has access. Its admins come from the <code>ALLOWED_EMAILS</code> setting and from its own team page.</div>}
+      {r.status === 'approved' && <>
+        <h4>Company admins (they sign in as this company and manage its team)</h4>
+        {r.admins?.length ? <ul className="sa-admins">{r.admins.map((e) => <li key={e}>{e}</li>)}</ul> : <p className="muted small">No admin yet.</p>}
+      </>}
+      <h4>{r.built_in ? 'Company details' : 'What the company entered'}</h4>
       <table className="tbl tbl--plain"><tbody>
         <Row k="Registered name" v={r.name} /><Row k="CIN" v={r.cin} /><Row k="RBI registration" v={r.rbi_reg} /><Row k="Category" v={r.category} />
         <Row k="GSTIN" v={r.gstin} /><Row k="PAN" v={r.pan} /><Row k="Authorised person" v={r.contact_name} /><Row k="Phone" v={r.contact_phone} />
         <Row k="Admin email (signs in once access is given)" v={r.contact_email} />
       </tbody></table>
 
-      <h4>Verification {pending ? '(tick each one only when you have done it)' : ''}</h4>
+      {!r.built_in && <><h4>Verification {pending ? '(tick each one only when you have done it)' : ''}</h4>
       <ul className="checks">{checks.map((c) => (
         <li key={c.key}><label><input type="checkbox" disabled={!pending} checked={!!ticks[c.key]} onChange={(e) => setTicks((t) => ({ ...t, [c.key]: e.target.checked }))} /> <span>{c.label}</span></label></li>))}
-      </ul>
+      </ul></>}
 
-      {pending ? <>
+      {r.built_in ? null : pending ? <>
         <p className="muted small">Look the company up on the RBI and MCA websites yourself, and call back on contact details you found, not the ones in this request.</p>
         <label className="notefield">Reason (required if you deny)<input value={note} onChange={(e) => setNote(e.target.value)} placeholder="For example: RBI registration not found on the list." /></label>
         {err && <div className="note note--bad">{err}</div>}
@@ -121,7 +126,7 @@ function Detail({ r, checks, done }) {
         <div className={'note ' + (r.status === 'approved' ? '' : 'note--bad')}>
           <b>{r.status === 'approved' ? 'Access given' : 'Denied'}</b> by {r.reviewed_by} on {when(r.reviewed_at)}.
           {r.review_note && <> Reason: {r.review_note}</>}
-          {r.status === 'approved' && <> {r.contact_email} is the company’s admin and manages its own team.</>}
+          {r.status === 'approved' && <> Its admin manages its own team.</>}
         </div>
       )}
     </div>
