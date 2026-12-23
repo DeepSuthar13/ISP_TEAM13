@@ -307,10 +307,9 @@ test('API: sign-in, KYB, isolation between NBFCs, roles, adding borrowers with f
   const typed = async (email) => (await strict.handle(new Request('http://x/api/auth/demo', { method: 'POST', body: JSON.stringify({ email }) }))).status
   for (const e of ['boss@platform.example', 'asha@sunrise.example', 'team@demo.example']) assert.equal(await typed(e), 404)
   assert.equal((await (await strict.handle(new Request('http://x/api/status'))).json()).demo_login, false)
-  // personal mailboxes (Gmail and similar) are refused for company requests, team members and ALLOWED_DOMAINS
+  // personal mailboxes (Gmail and similar) are refused for company requests and ALLOWED_DOMAINS (team members may use them: see below)
   const gm = await call('POST', '/api/access-requests', { ...company, name: 'Gmail Co', cin: 'U65929MH1995PLC123499', gstin: '27GMAIL1234G1Z5', pan: 'GMAIL1234G', rbi_reg: 'N-13.09999', contact_email: 'someone@gmail.com' }, undefined, '6.6.6.6')
   assert.equal(gm.s, 400); assert.match(gm.j.error, /personal email/)
-  assert.equal((await call('POST', '/api/team', { email: 'friend@yahoo.com', role: 'analyst' }, asha)).s, 400)
   const open = createApp({ sql: d.sql, env: { ...env, ALLOWED_DOMAINS: 'gmail.com' } })
   assert.equal((await open.handle(new Request('http://x/api/auth/demo', { method: 'POST', body: JSON.stringify({ email: 'stranger@gmail.com' }) }))).status, 403)
 
@@ -400,7 +399,35 @@ test('API: sign-in, KYB, isolation between NBFCs, roles, adding borrowers with f
   assert.equal((await dec(ravi, { borrower_id: 'B006', choice: 'watch_list', note: 'Looks weak.' })).s, 200)
   assert.equal((await dec(ravi, { borrower_id: 'B004', choice: 'watch_list', note: 'Not mine.' })).s, 404) // another NBFC's borrower
   assert.equal((await dec(meera, { borrower_id: one.j.id, choice: 'dismiss', note: 'Fine.' })).s, 200) // every analyst can decide
-  assert.equal((await call('GET', '/api/decisions', undefined, meera)).j.length, 2)
+
+  // a Gmail address can join a team (the company admin vouches for it), but only one team
+  assert.equal((await call('POST', '/api/team', { email: 'Priya.Test@gmail.com', role: 'analyst' }, asha)).s, 200)
+  const priya = await login('priya.test@gmail.com')
+  const me = (await call('GET', '/api/me', undefined, priya)).j
+  assert.equal(me.role, 'analyst'); assert.equal(me.org.id, mine.id)
+  assert.equal((await call('POST', '/api/team', { email: 'priya.test@gmail.com', role: 'analyst' }, team)).s, 400) // already in another NBFC's team
+  // an analyst cannot manage the team
+  assert.equal((await call('POST', '/api/team', { email: 'friend@gmail.com', role: 'analyst' }, priya)).s, 403)
+  assert.equal((await call('POST', '/api/team/role', { email: 'meera@sunrise.example', role: 'admin' }, priya)).s, 403)
+  assert.equal((await call('POST', '/api/team/remove', { email: 'meera@sunrise.example' }, priya)).s, 403)
+  // analysts of one company share borrowers and assessments: one assesses, the other sees it and who ran it
+  assert.deepEqual((await call('GET', '/api/borrowers', undefined, priya)).j.map((b) => b.id).sort(), (await call('GET', '/api/borrowers', undefined, meera)).j.map((b) => b.id).sort())
+  await analyse(meera, one.j.id)
+  const seen = await call('GET', `/api/borrowers/${one.j.id}/analysis`, undefined, priya)
+  assert.equal(seen.s, 200); assert.equal(seen.j.assessed_by.email, 'meera@sunrise.example')
+  // the admin sees which analyst made which decision
+  assert.equal((await dec(priya, { borrower_id: one.j.id, choice: 'watch_list', note: 'Second look.' })).s, 200)
+  const who = (await call('GET', '/api/decisions', undefined, asha)).j.filter((x) => x.borrower_id === one.j.id).map((x) => x.by_email).sort()
+  assert.deepEqual(who, ['meera@sunrise.example', 'priya.test@gmail.com'])
+  // and nothing of another NBFC is visible to them
+  assert.ok(!(await call('GET', '/api/borrowers', undefined, priya)).j.some((b) => b.id === 'B004'))
+  for (const p of ['/api/borrowers/B004/data', '/api/borrowers/B004/analysis']) assert.equal((await call('GET', p, undefined, priya)).s, 404, p)
+  assert.equal((await analyse(priya, 'B004')).ev[0].error, 'Unknown borrower')
+  assert.equal((await dec(priya, { borrower_id: 'B004', choice: 'watch_list', note: 'x' })).s, 404)
+  assert.ok(!(await call('GET', '/api/decisions', undefined, priya)).j.some((x) => x.borrower_id === 'B004'))
+  assert.ok(!(await call('GET', '/api/decisions', undefined, team)).j.some((x) => x.borrower_id === one.j.id))
+  assert.equal((await call('POST', '/api/team/remove', { email: 'priya.test@gmail.com' }, asha)).s, 200)
+  assert.equal((await call('GET', '/api/decisions', undefined, meera)).j.length, 3) // Ravi's, Meera's and Priya's
   assert.equal((await call('GET', '/api/decisions', undefined, team)).j.length, 1)
   assert.equal((await call('POST', '/api/team/role', { email: 'asha@sunrise.example', role: 'analyst' }, asha)).s, 400) // the only admin
   assert.equal((await call('POST', '/api/team/remove', { email: 'ravi@sunrise.example' }, asha)).s, 200)
@@ -418,7 +445,7 @@ test('API: sign-in, KYB, isolation between NBFCs, roles, adding borrowers with f
   assert.equal(rs.s, 200); assert.deepEqual(rs.j, { assessments: 1, decisions: 1 })
   assert.equal(await count('analysis_results', 'B006'), 0); assert.equal(await count('decisions', 'B006'), 0)
   assert.equal(await count('bank_statement', 'B006'), bankRows)
-  assert.equal(await count('decisions', one.j.id), 1)                                // the other borrower keeps its decision
+  assert.equal(await count('decisions', one.j.id), 2)                                // the other borrower keeps its decisions
   const listed = (await call('GET', '/api/borrowers', undefined, asha)).j
   assert.ok(!listed.find((b) => b.id === 'B006').analysis && !listed.find((b) => b.id === 'B006').decision)
   assert.ok(listed.find((b) => b.id === one.j.id).analysis) // and its assessment
@@ -436,7 +463,7 @@ test('API: sign-in, KYB, isolation between NBFCs, roles, adding borrowers with f
   assert.ok(!(await call('GET', '/api/borrowers', undefined, meera)).j.some((b) => b.id === gone))
   assert.equal((await call('GET', `/api/borrowers/${gone}/data`, undefined, asha)).s, 404)
   assert.equal((await call('POST', `/api/borrowers/${gone}/remove`, {}, asha)).s, 404)
-  assert.equal(await count('decisions', one.j.id), 1) // nothing else was touched
+  assert.equal(await count('decisions', one.j.id), 2) // nothing else was touched
 
   // the super admin removes the company: everything about it goes, and nobody from it can sign in again
   assert.ok((await d.sql`select count(*)::int as n from decisions where org_id = ${mine.id}`)[0].n > 0)

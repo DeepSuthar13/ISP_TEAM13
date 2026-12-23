@@ -129,7 +129,6 @@ export function createApp({ sql, env = ENV(), fetchImpl = fetch }) {
         if ((denied = only('admin'))) return denied
         const b = await body(req, 1e5)
         if (list(env.PLATFORM_ADMINS).includes(text(b.email).toLowerCase())) return fail(400, 'This email is LoanGuard’s super admin. It cannot be part of a company team.')
-        if (personalEmail(b.email)) return fail(400, `${text(b.email)} is a personal email (Gmail, Yahoo, Outlook or similar). Add team members by their work email on the company's domain.`)
         return json(200, await db.addUser(sql, { email: b.email, org_id: org, role: b.role, name: b.name, added_by: user.email }))
       }
       if (path === '/api/team/remove' && req.method === 'POST') {
