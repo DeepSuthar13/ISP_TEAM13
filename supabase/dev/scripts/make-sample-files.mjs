@@ -35,7 +35,7 @@ mock data. Use them to show "add a borrower, upload their files" without any rea
 |---|---|---|---|---|---|
 ${lines.join('\n')}
 
-The files can also be added later from the borrower's "waiting for data" page, and a file replaces the earlier one of the same kind.
+The files are required: a borrower cannot be added without them.
 Column rules for each file are in the downloadable templates on the Add borrower page.
 `)
 console.log('written to', out)

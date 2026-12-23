@@ -157,21 +157,21 @@ export function createApp({ sql, env = ENV(), fetchImpl = fetch }) {
         }))
       }
 
-      // Add a borrower: the loan terms from the form, and (optionally) the data files, all saved together or not at all.
+      // Add a borrower: the loan terms from the form and the data files (required), all saved together or not at all.
       if (path === '/api/borrowers' && req.method === 'POST') {
         if ((denied = only('admin'))) return denied
         const b = await body(req)
         const f = readForm(b)
         if (!f.ok) return fail(400, f.errors.join(' '))
+        if (!Array.isArray(b.files) || !b.files.length) return fail(400, 'Choose the borrower’s data files. A borrower cannot be added without them.')
         const id = await db.nextBorrowerId(sql)
-        const files = Array.isArray(b.files) ? b.files : []
-        const read = files.length ? readFiles(files, { borrowerId: id, gstin: f.value.gstin, pan: f.value.pan }) : null
-        if (read && !read.ok) return fail(400, 'Nothing was saved. Some of the files need fixing.', { problems: read.errors })
+        const read = readFiles(b.files, { borrowerId: id, gstin: f.value.gstin, pan: f.value.pan })
+        if (!read.ok) return fail(400, 'Nothing was saved. Some of the files need fixing.', { problems: read.errors })
         await sql.begin(async (tx) => {
-          await db.insertBorrower(tx, org, id, f.value, user.email, read ? 'uploaded files' : 'awaiting feed')
-          if (read) await storeFiles(tx, org, id, read, user.email)
+          await db.insertBorrower(tx, org, id, f.value, user.email, 'uploaded files')
+          await storeFiles(tx, org, id, read, user.email)
         })
-        return json(200, { id, status: read ? 'data uploaded' : 'waiting for data', uploaded: read?.summary || [], warnings: read?.warnings || [] })
+        return json(200, { id, status: 'data uploaded', uploaded: read.summary, warnings: read.warnings })
       }
 
       if (path === '/api/templates') { if ((denied = only('admin'))) return denied; return json(200, templates()) }
@@ -198,12 +198,12 @@ export function createApp({ sql, env = ENV(), fetchImpl = fetch }) {
 
       if ((m = path.match(/^\/api\/borrowers\/([A-Za-z0-9_-]+)\/analysis$/))) { const r = await db.getAnalysis(sql, org, m[1], await configKey()); return r ? json(200, r) : fail(404, 'Not analysed yet') }
 
-      // Reset: clear this company's saved assessments, so every borrower can be assessed again from scratch.
+      // Reset one borrower: clear its saved assessment, so it can be assessed again from scratch.
       // Decisions are a record and stay. Admins and analysts only.
-      if (path === '/api/analysis/reset' && req.method === 'POST') {
+      if ((m = path.match(/^\/api\/borrowers\/([A-Za-z0-9_-]+)\/reset$/)) && req.method === 'POST') {
         if ((denied = only('admin', 'analyst'))) return denied
-        const gone = await sql`delete from analysis_results where org_id = ${org} returning borrower_id`
-        console.log(`[reset] ${user.email} cleared ${gone.length} saved assessments`)
+        if (!(await db.borrowerRow(sql, org, m[1]))) return fail(404, 'Unknown borrower')
+        const gone = await sql`delete from analysis_results where org_id = ${org} and borrower_id = ${m[1]} returning borrower_id`
         return json(200, { cleared: gone.length })
       }
 

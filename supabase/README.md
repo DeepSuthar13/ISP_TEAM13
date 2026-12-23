@@ -113,7 +113,7 @@ Then upload `landing/dist` to the host. In Google Cloud â†’ your OAuth client â†
 
 ## Adding borrowers: the files
 
-On **Add borrower**, type the loan terms and choose up to six CSV files **together**. Each is recognised by its column names:
+On **Add borrower**, type the loan terms and choose the CSV files **together** (up to six; a borrower cannot be added without files). Each is recognised by its column names:
 
 | File | Holds | Must have columns |
 |---|---|---|
