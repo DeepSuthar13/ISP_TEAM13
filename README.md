@@ -23,6 +23,10 @@
 - Run it
   - Backend (Supabase: database + Edge Function) and set-up steps: [supabase/README.md](supabase/README.md). Website: [landing/README.md](landing/README.md). The console opens at `/app.html`.
 
+- Cost and accuracy
+  - What one assessment costs, and the whole monthly bill for an NBFC: [docs/costing.md](docs/costing.md).
+  - The exam that measures how accurate LoanGuard is (35 test borrowers with known answers), and how its result reaches the website: [supabase/dev/eval/README.md](supabase/dev/eval/README.md).
+
 - Contribution
   - All members set up their laptops and signed up for the GitHub Student Developer Pack.
   - Deep Suthar:

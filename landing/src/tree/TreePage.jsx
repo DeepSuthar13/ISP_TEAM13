@@ -7,6 +7,7 @@ import Intro from '../intro/Intro.jsx'
 import { Head, fly, stagger, item, useScrollLean, RupeeRail, ScrollBuddy } from './scrollfx.jsx'
 import Explainer from '../explainer/Explainer.jsx'
 import { Cursor, Magnetic, Tilt, usePointerInput, useLetterField } from './ui.jsx'
+import accuracy from '../data/accuracy.json'
 
 const FinanceScene = lazy(() => import('../scene/FinanceScene.jsx'))
 
@@ -186,6 +187,7 @@ function Page() {
             <motion.div variants={item}><b>Clear ratings</b><span>One of four ratings, with reasons tied to evidence.</span></motion.div>
             <motion.div variants={item}><b>People act</b><span>LoanGuard never calls a borrower, changes a loan or reports to RBI by itself.</span></motion.div>
           </motion.div>
+          <Tested t={accuracy.ai} />
         </section>
 
         <section className="section" id="example">
@@ -238,5 +240,21 @@ function Page() {
         <span>Deep Suthar · Arpit Gajera · Vishrut Patel · Priyanshu Rupala</span>
       </footer>
     </>
+  )
+}
+
+// The accuracy line. Written by the exam (supabase/dev/eval/run.mjs) after a full run with a real AI; hidden until then.
+function Tested({ t }) {
+  if (!t) return null
+  const when = new Date(t.date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
+  return (
+    <motion.div className="tested" {...fly('pop')}>
+      <b>{t.right_pct}%</b>
+      <p>
+        <strong>Tested on {t.cases} borrowers whose right rating we fixed in advance.</strong> LoanGuard gave the expected rating for {t.right} of {t.cases},
+        and rated {t.caught} of {t.problems} borrowers with a real problem as suspicious or concerning.
+        <small>{t.label} · {when} · test borrowers made from our mock data, not real loans{t.rupees_per_case != null ? ` · about ₹${t.rupees_per_case < 1 ? t.rupees_per_case.toFixed(2) : t.rupees_per_case.toFixed(1)} per assessment` : ''}</small>
+      </p>
+    </motion.div>
   )
 }

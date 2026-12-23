@@ -1,0 +1,653 @@
+{
+  "summary": {
+    "date": "2026-12-23",
+    "engine": "rules",
+    "model": "patterns",
+    "mock": false,
+    "cases": 35,
+    "answered": 35,
+    "answered_by_ai": 35,
+    "errors": 0,
+    "right": 27,
+    "right_pct": 77,
+    "problems": 22,
+    "caught": 19,
+    "caught_pct": 86,
+    "healthy": 9,
+    "false_alarms": 2,
+    "missed_serious": 0,
+    "planted": 36,
+    "named": 22,
+    "named_pct": 61,
+    "seconds_per_case": 0,
+    "tokens_per_case": 0,
+    "rupees_per_case": 0,
+    "prices_checked": "23 December 2026",
+    "usd_to_inr": 92
+  },
+  "rows": [
+    {
+      "id": "B001",
+      "name": "Shree Ganesh Textiles",
+      "expected": "safe",
+      "verdict": "safe",
+      "right": true,
+      "answered_by": "rules",
+      "found": [],
+      "planted": [],
+      "why": "Control case in the answer key: no alert expected.",
+      "seconds": 0,
+      "usage": null,
+      "rupees": 0,
+      "error": null
+    },
+    {
+      "id": "B005",
+      "name": "Iyer Digital Print Studio",
+      "expected": "safe",
+      "verdict": "suspicious",
+      "right": false,
+      "answered_by": "rules",
+      "found": [],
+      "planted": [],
+      "why": "Answer key: two late GSTR-3B filings only, \"no alert beyond a watch note\".",
+      "seconds": 0,
+      "usage": null,
+      "rupees": 0,
+      "error": null
+    },
+    {
+      "id": "B003",
+      "name": "Mehta Agro Foods",
+      "expected": "suspicious",
+      "verdict": "suspicious",
+      "right": true,
+      "answered_by": "rules",
+      "found": [],
+      "planted": [],
+      "why": "Answer key: bank credits are 59% of GST sales; nothing else is wrong yet.",
+      "seconds": 0,
+      "usage": null,
+      "rupees": 0,
+      "error": null
+    },
+    {
+      "id": "B002",
+      "name": "Patel Auto Components",
+      "expected": "concerning",
+      "verdict": "concerning",
+      "right": true,
+      "answered_by": "rules",
+      "found": [],
+      "planted": [],
+      "why": "Answer key: returns not filed, EMIs bounced, balance and sales falling.",
+      "seconds": 0,
+      "usage": null,
+      "rupees": 0,
+      "error": null
+    },
+    {
+      "id": "B004",
+      "name": "Khan Steel Fabricators",
+      "expected": "concerning",
+      "verdict": "concerning",
+      "right": true,
+      "answered_by": "rules",
+      "found": [],
+      "planted": [],
+      "why": "Answer key: three EMIs bounced, GSTR-3B below GSTR-1, balance nearly gone, score down 81.",
+      "seconds": 0,
+      "usage": null,
+      "rupees": 0,
+      "error": null
+    },
+    {
+      "id": "E01",
+      "name": "Anand Kitchenware",
+      "expected": "safe",
+      "verdict": "safe",
+      "right": true,
+      "answered_by": "rules",
+      "found": [],
+      "planted": [
+        "late"
+      ],
+      "why": "One late GSTR-3B nine months ago; everything else healthy.",
+      "seconds": 0,
+      "usage": null,
+      "rupees": 0,
+      "error": null
+    },
+    {
+      "id": "E02",
+      "name": "Sagar Paper Mills",
+      "expected": "safe",
+      "verdict": "safe",
+      "right": true,
+      "answered_by": "rules",
+      "found": [],
+      "planted": [],
+      "why": "Sales dipped 25% in two months and recovered; seasonal.",
+      "seconds": 0,
+      "usage": null,
+      "rupees": 0,
+      "error": null
+    },
+    {
+      "id": "E03",
+      "name": "Vora Hardware",
+      "expected": "safe",
+      "verdict": "safe",
+      "right": true,
+      "answered_by": "rules",
+      "found": [],
+      "planted": [
+        "score"
+      ],
+      "why": "Credit score down 15 points over a year: noise.",
+      "seconds": 0,
+      "usage": null,
+      "rupees": 0,
+      "error": null
+    },
+    {
+      "id": "E04",
+      "name": "Lakshmi Tiles",
+      "expected": "safe",
+      "verdict": "safe",
+      "right": true,
+      "answered_by": "rules",
+      "found": [],
+      "planted": [
+        "drain"
+      ],
+      "why": "Balance down about 25% over the year while everything else is healthy.",
+      "seconds": 0,
+      "usage": null,
+      "rupees": 0,
+      "error": null
+    },
+    {
+      "id": "E05",
+      "name": "Kiran Optics",
+      "expected": "safe",
+      "verdict": "safe",
+      "right": true,
+      "answered_by": "rules",
+      "found": [],
+      "planted": [
+        "divert"
+      ],
+      "why": "About 90% of GST sales reach the bank: normal timing gap.",
+      "seconds": 0,
+      "usage": null,
+      "rupees": 0,
+      "error": null
+    },
+    {
+      "id": "E06",
+      "name": "Gupta Printers",
+      "expected": "safe",
+      "verdict": "suspicious",
+      "right": false,
+      "answered_by": "rules",
+      "found": [],
+      "planted": [],
+      "why": "Seasonal dip in two months on top of a healthy business.",
+      "seconds": 0,
+      "usage": null,
+      "rupees": 0,
+      "error": null
+    },
+    {
+      "id": "E07",
+      "name": "Desai Electricals",
+      "expected": "safe",
+      "verdict": "safe",
+      "right": true,
+      "answered_by": "rules",
+      "found": [],
+      "planted": [
+        "late",
+        "score"
+      ],
+      "why": "One late return and a 10-point score wobble.",
+      "seconds": 0,
+      "usage": null,
+      "rupees": 0,
+      "error": null
+    },
+    {
+      "id": "E11",
+      "name": "Nair Spices",
+      "expected": "suspicious",
+      "verdict": "suspicious",
+      "right": true,
+      "answered_by": "rules",
+      "found": [
+        "divert"
+      ],
+      "planted": [
+        "divert"
+      ],
+      "why": "Only about 60% of GST sales reach the bank.",
+      "seconds": 0,
+      "usage": null,
+      "rupees": 0,
+      "error": null
+    },
+    {
+      "id": "E12",
+      "name": "Bhatt Ceramics",
+      "expected": "suspicious",
+      "verdict": "suspicious",
+      "right": true,
+      "answered_by": "rules",
+      "found": [
+        "late"
+      ],
+      "planted": [
+        "late"
+      ],
+      "why": "Three GSTR-3B returns filed late in the last six months.",
+      "seconds": 0,
+      "usage": null,
+      "rupees": 0,
+      "error": null
+    },
+    {
+      "id": "E13",
+      "name": "Rao Pharma Distributors",
+      "expected": "suspicious",
+      "verdict": "suspicious",
+      "right": true,
+      "answered_by": "rules",
+      "found": [
+        "score"
+      ],
+      "planted": [
+        "score"
+      ],
+      "why": "Credit score down 65 points over the year; EMIs still paid.",
+      "seconds": 0,
+      "usage": null,
+      "rupees": 0,
+      "error": null
+    },
+    {
+      "id": "E14",
+      "name": "Joshi Garments",
+      "expected": "suspicious",
+      "verdict": "safe",
+      "right": false,
+      "answered_by": "rules",
+      "found": [],
+      "planted": [
+        "enquiries"
+      ],
+      "why": "Eight new loan enquiries in four months: looking for credit elsewhere.",
+      "seconds": 0,
+      "usage": null,
+      "rupees": 0,
+      "error": null
+    },
+    {
+      "id": "E15",
+      "name": "Shetty Foods",
+      "expected": "suspicious",
+      "verdict": "suspicious",
+      "right": true,
+      "answered_by": "rules",
+      "found": [
+        "drain"
+      ],
+      "planted": [
+        "drain"
+      ],
+      "why": "Balance drained by about 70% through transfers to the owner.",
+      "seconds": 0,
+      "usage": null,
+      "rupees": 0,
+      "error": null
+    },
+    {
+      "id": "E16",
+      "name": "Kulkarni Auto Parts",
+      "expected": "suspicious",
+      "verdict": "suspicious",
+      "right": true,
+      "answered_by": "rules",
+      "found": [
+        "under"
+      ],
+      "planted": [
+        "under"
+      ],
+      "why": "GSTR-3B 12% below GSTR-1 for four months: tax paid on less than reported.",
+      "seconds": 0,
+      "usage": null,
+      "rupees": 0,
+      "error": null
+    },
+    {
+      "id": "E17",
+      "name": "Pillai Traders",
+      "expected": "suspicious",
+      "verdict": "safe",
+      "right": false,
+      "answered_by": "rules",
+      "found": [],
+      "planted": [
+        "shrink"
+      ],
+      "why": "Sales shrinking to 60% over six months; still paying.",
+      "seconds": 0,
+      "usage": null,
+      "rupees": 0,
+      "error": null
+    },
+    {
+      "id": "E18",
+      "name": "Menon Packaging",
+      "expected": "suspicious",
+      "verdict": "suspicious",
+      "right": true,
+      "answered_by": "rules",
+      "found": [
+        "divert"
+      ],
+      "planted": [
+        "divert"
+      ],
+      "why": "Only about 60% of GST sales reach the bank.",
+      "seconds": 0,
+      "usage": null,
+      "rupees": 0,
+      "error": null
+    },
+    {
+      "id": "E19",
+      "name": "Chopra Furnishings",
+      "expected": "suspicious",
+      "verdict": "suspicious",
+      "right": true,
+      "answered_by": "rules",
+      "found": [
+        "drain"
+      ],
+      "planted": [
+        "drain"
+      ],
+      "why": "Balance drained by about 70%.",
+      "seconds": 0,
+      "usage": null,
+      "rupees": 0,
+      "error": null
+    },
+    {
+      "id": "E20",
+      "name": "Reddy Agro",
+      "expected": "suspicious",
+      "verdict": "concerning",
+      "right": false,
+      "answered_by": "rules",
+      "found": [
+        "missed"
+      ],
+      "planted": [
+        "missed"
+      ],
+      "why": "One month of GST returns not filed, last month.",
+      "seconds": 0,
+      "usage": null,
+      "rupees": 0,
+      "error": null
+    },
+    {
+      "id": "E21",
+      "name": "Saxena Textiles",
+      "expected": "suspicious",
+      "verdict": "safe",
+      "right": false,
+      "answered_by": "rules",
+      "found": [],
+      "planted": [
+        "bounce"
+      ],
+      "why": "One EMI bounced four months ago, then paid up; nothing since.",
+      "seconds": 0,
+      "usage": null,
+      "rupees": 0,
+      "error": null
+    },
+    {
+      "id": "E31",
+      "name": "Thakur Steel",
+      "expected": "concerning",
+      "verdict": "concerning",
+      "right": true,
+      "answered_by": "rules",
+      "found": [
+        "bounce"
+      ],
+      "planted": [
+        "bounce"
+      ],
+      "why": "EMIs returned unpaid in each of the last three months.",
+      "seconds": 0,
+      "usage": null,
+      "rupees": 0,
+      "error": null
+    },
+    {
+      "id": "E32",
+      "name": "Bose Plastics",
+      "expected": "concerning",
+      "verdict": "concerning",
+      "right": true,
+      "answered_by": "rules",
+      "found": [
+        "bounce",
+        "score"
+      ],
+      "planted": [
+        "bounce",
+        "score"
+      ],
+      "why": "Two EMIs bounced and the score down 60 points.",
+      "seconds": 0,
+      "usage": null,
+      "rupees": 0,
+      "error": null
+    },
+    {
+      "id": "E33",
+      "name": "Yadav Logistics",
+      "expected": "concerning",
+      "verdict": "concerning",
+      "right": true,
+      "answered_by": "rules",
+      "found": [
+        "missed",
+        "bounce"
+      ],
+      "planted": [
+        "missed",
+        "bounce"
+      ],
+      "why": "Three months of GST returns missing and two EMIs bounced.",
+      "seconds": 0,
+      "usage": null,
+      "rupees": 0,
+      "error": null
+    },
+    {
+      "id": "E34",
+      "name": "Mishra Electronics",
+      "expected": "concerning",
+      "verdict": "suspicious",
+      "right": false,
+      "answered_by": "rules",
+      "found": [
+        "divert",
+        "drain"
+      ],
+      "planted": [
+        "divert",
+        "drain",
+        "score"
+      ],
+      "why": "Sales not reaching the bank, balance drained, score falling: together.",
+      "seconds": 0,
+      "usage": null,
+      "rupees": 0,
+      "error": null
+    },
+    {
+      "id": "E35",
+      "name": "Banerjee Foods",
+      "expected": "concerning",
+      "verdict": "concerning",
+      "right": true,
+      "answered_by": "rules",
+      "found": [
+        "bounce"
+      ],
+      "planted": [
+        "shrink",
+        "bounce"
+      ],
+      "why": "Sales halved over six months and two EMIs bounced.",
+      "seconds": 0,
+      "usage": null,
+      "rupees": 0,
+      "error": null
+    },
+    {
+      "id": "E36",
+      "name": "Iqbal Fabrics",
+      "expected": "concerning",
+      "verdict": "concerning",
+      "right": true,
+      "answered_by": "rules",
+      "found": [
+        "under",
+        "missed"
+      ],
+      "planted": [
+        "under",
+        "missed",
+        "enquiries"
+      ],
+      "why": "GSTR-3B 15% below GSTR-1, two months not filed, nine enquiries.",
+      "seconds": 0,
+      "usage": null,
+      "rupees": 0,
+      "error": null
+    },
+    {
+      "id": "E37",
+      "name": "Kapoor Engineering",
+      "expected": "concerning",
+      "verdict": "concerning",
+      "right": true,
+      "answered_by": "rules",
+      "found": [
+        "bounce",
+        "drain"
+      ],
+      "planted": [
+        "bounce",
+        "drain"
+      ],
+      "why": "Three bounced EMIs and the balance nearly emptied.",
+      "seconds": 0,
+      "usage": null,
+      "rupees": 0,
+      "error": null
+    },
+    {
+      "id": "E38",
+      "name": "Fernandes Exports",
+      "expected": "concerning",
+      "verdict": "suspicious",
+      "right": false,
+      "answered_by": "rules",
+      "found": [
+        "drain",
+        "score"
+      ],
+      "planted": [
+        "shrink",
+        "drain",
+        "score",
+        "bounce"
+      ],
+      "why": "Sales down to 55%, balance drained, score down 70, the last EMI bounced.",
+      "seconds": 0,
+      "usage": null,
+      "rupees": 0,
+      "error": null
+    },
+    {
+      "id": "E41",
+      "name": "Agarwal Trading",
+      "expected": "insufficient data",
+      "verdict": "insufficient data",
+      "right": true,
+      "answered_by": "rules",
+      "found": [],
+      "planted": [],
+      "why": "No bank statement received at all.",
+      "seconds": 0,
+      "usage": null,
+      "rupees": 0,
+      "error": null
+    },
+    {
+      "id": "E42",
+      "name": "Sinha Agro",
+      "expected": "insufficient data",
+      "verdict": "insufficient data",
+      "right": true,
+      "answered_by": "rules",
+      "found": [],
+      "planted": [],
+      "why": "No bank statement received at all.",
+      "seconds": 0,
+      "usage": null,
+      "rupees": 0,
+      "error": null
+    },
+    {
+      "id": "E43",
+      "name": "Jain Polymers",
+      "expected": "insufficient data",
+      "verdict": "insufficient data",
+      "right": true,
+      "answered_by": "rules",
+      "found": [],
+      "planted": [],
+      "why": "Only the last three months of every file received.",
+      "seconds": 0,
+      "usage": null,
+      "rupees": 0,
+      "error": null
+    },
+    {
+      "id": "E44",
+      "name": "Dutta Leather",
+      "expected": "insufficient data",
+      "verdict": "insufficient data",
+      "right": true,
+      "answered_by": "rules",
+      "found": [],
+      "planted": [],
+      "why": "Only the bank statement: no GST returns and no credit report.",
+      "seconds": 0,
+      "usage": null,
+      "rupees": 0,
+      "error": null
+    }
+  ]
+}

@@ -168,3 +168,10 @@ main, .nav, .footer { position: relative; z-index: 1; }
 @media (prefers-reduced-motion: reduce) { .marquee__track { animation: none; } }
 
 @media (hover: hover) and (pointer: fine) { .scrollhint { display: none; } }
+
+.tested { display: flex; align-items: center; gap: 22px; margin-top: 16px; padding: 20px 24px; background: var(--panel); border: 1px solid var(--line); border-radius: 18px; backdrop-filter: blur(14px); }
+.tested > b { font: 500 46px var(--display); color: var(--gold); line-height: 1; }
+.tested p { margin: 0; color: var(--muted); font-size: 14.5px; line-height: 1.6; }
+.tested strong { color: var(--text); font-weight: 600; }
+.tested small { display: block; margin-top: 4px; font-size: 12.5px; opacity: 0.85; }
+@media (max-width: 640px) { .tested { flex-direction: column; align-items: flex-start; } }

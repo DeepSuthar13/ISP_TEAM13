@@ -197,3 +197,22 @@ test('settings: a note after # is not part of the value (a copied example line s
   loadEnv(file)
   assert.equal(process.env.LG_T_ONE, 'boss@lg.example'); assert.equal(process.env.LG_T_TWO, 'keep # this'); assert.equal(process.env.LG_T_THREE, 'abc#def'); assert.equal(process.env.LG_T_FOUR, undefined)
 })
+
+test('the exam: 35 test borrowers with an expected rating, and the planted problems really are in their files', async () => {
+  const { buildExam } = await import('../eval/cases.mjs')
+  const { getBorrower } = await import('../../functions/_shared/data.js')
+  const { computeFacts: facts } = await import('../../functions/_shared/features.js')
+  const { readByPatterns: read } = await import('../../functions/_shared/patterns.js')
+  const { data, cases } = buildExam()
+  assert.equal(cases.length, 35)
+  assert.equal(new Set(cases.map((c) => c.id)).size, 35)
+  assert.ok(cases.every((c) => ['safe', 'suspicious', 'concerning', 'insufficient data'].includes(c.expected) && c.why))
+  const f = (id) => { const b = getBorrower(id, data); return { b, f: facts(b, read(b, () => {}).labels) } }
+  assert.equal(f('E31').f.windows.full_12_months.emi_returned_count, 3)               // three EMIs bounced
+  assert.ok(f('E11').f.windows.full_12_months.bank_credits_vs_gstr1_pct < 65)          // sales not reaching the bank
+  assert.ok(f('E15').f.trends.balance_change_pct <= -65)                                // balance drained
+  assert.equal(f('E41').b.bank.length, 0)                                               // no bank statement
+  for (const c of cases) assert.ok(f(c.id).b.bank.every((r) => r.balance >= 0 || c.base === 'B004'), c.id) // nobody is overdrawn by our changes
+  assert.equal(f('B001').f.windows.full_12_months.bank_credits_vs_gstr1_pct, f('E01').f.windows.full_12_months.bank_credits_vs_gstr1_pct) // copies start identical
+})
+

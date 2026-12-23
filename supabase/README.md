@@ -14,6 +14,7 @@ browser (landing/)  ──►  Edge Function "api"  ──►  Postgres (your Su
 | `functions/api/index.ts` | The Edge Function (Deno). It is only 10 lines: it connects to Postgres and hands every request to the shared code. |
 | `functions/_shared/` | All the real code (plain JavaScript): sign-in, roles, KYB, borrowers, file upload, the AI agents, decisions. |
 | `dev/` | The same code on your own computer (`node server.mjs`), plus the tests. Handy for demos without deploying. |
+| `dev/eval/` | The exam: 35 test borrowers with known answers, to measure accuracy and cost per assessment. See its README. |
 | `sample-files/` | Demo CSV files (healthy, mixed, stressed) to upload when you add a borrower. |
 | `config.toml` | Tells the Supabase tool not to demand a Supabase login on `api` (we use our own, see below). |
 
