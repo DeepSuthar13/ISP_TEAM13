@@ -1,6 +1,6 @@
 // Who may use LoanGuard, and as what. Order of checks:
 //   1. PLATFORM_ADMINS (a secret)          -> platform administrator: approves NBFCs, sees NO borrower data
-//   2. someone added to an approved NBFC   -> that NBFC's admin / analyst / auditor
+//   2. someone added to an approved NBFC   -> that NBFC's admin / analyst
 //   3. ALLOWED_EMAILS / ALLOWED_DOMAINS    -> the built-in Demo NBFC (for the team and for classroom demos)
 import { list, PERSONAL_DOMAINS } from './auth.js'
 import { DEMO_ID, membership, requestFor } from './db.js'

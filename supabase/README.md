@@ -24,7 +24,7 @@ Your seven tables are kept as they are (`borrowers`, `gstr1_summary`, `gstr1_inv
 | Table | Why it is needed |
 |---|---|
 | `organisations` | One row per NBFC: its KYB details, the checks a platform admin ticked, approved / pending / rejected. A built-in `demo` row ("Demo NBFC") owns your 5 existing borrowers. |
-| `org_members` | Which email belongs to which NBFC, and as `admin`, `analyst` or `auditor`. |
+| `org_members` | Which email belongs to which NBFC, and as `admin` or `analyst`. |
 | `decisions` | The officer's decision on each borrower. **Append-only**: the database itself refuses edits and deletes. |
 | `analysis_results` | The saved AI assessment for a borrower, so it is not paid for twice. Cleared automatically when new data is uploaded. |
 | `data_uploads` | An audit trail: which file was uploaded for which borrower, how many rows, by whom, when. |
@@ -42,7 +42,7 @@ You need your Supabase project and its connection string. **Treat the connection
 
 Open your project → **SQL Editor** → **New query**. Open `supabase/migrations/20261221000000_loanguard_app.sql` in Notepad, copy everything, paste it into the editor, press **Run**. It says "Success". (Running it twice is harmless.)
 
-Then do the same with `supabase/migrations/20261222000000_remove_company.sql` (it lets the super admin remove a whole company; decisions otherwise stay impossible to edit or delete).
+Then do the same with `supabase/migrations/20261222000000_remove_company.sql` (it lets the super admin remove a whole company), and then `supabase/migrations/20261223000000_reset_and_remove_borrower.sql` (it lets a team reset or remove one borrower, and leaves only the admin and analyst roles). Decisions otherwise stay impossible to edit or delete.
 
 Check: **Table Editor** now shows `organisations`, `org_members`, `decisions` and the others, and `borrowers` has an `org_id` column with `demo` in it.
 

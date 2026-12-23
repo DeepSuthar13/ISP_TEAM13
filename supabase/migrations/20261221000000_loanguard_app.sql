@@ -32,7 +32,7 @@ insert into organisations (id, name, status, demo) values ('demo', 'Demo NBFC', 
 create table if not exists org_members (
   email    text primary key check (email = lower(email)),
   org_id   text not null references organisations (id) on delete cascade,
-  role     text not null check (role in ('admin', 'analyst', 'auditor')),
+  role     text not null check (role in ('admin', 'analyst')),
   name     text,
   added_by text,
   added_at timestamptz not null default now()

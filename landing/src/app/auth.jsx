@@ -122,7 +122,7 @@ export function RequestAccess() {
             <h3>How access works</h3>
             <ol className="next">
               <li><b>The company is approved</b> by LoanGuard after the checks.</li>
-              <li><b>The company’s admin</b> adds analysts and auditors, and removes people who leave.</li>
+              <li><b>The company’s admin</b> adds analysts, and removes people who leave.</li>
               <li><b>Each NBFC sees only its own</b> borrowers, assessments and decisions.</li>
             </ol>
             <p className="muted small">LoanGuard staff who approve companies cannot open any NBFC’s borrower data.</p>

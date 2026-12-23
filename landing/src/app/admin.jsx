@@ -5,7 +5,7 @@ import { useApp } from './ctx.js'
 const when = (t) => (t ? new Date(t).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }) : '')
 
 /* ---------- a company's own admin: who may use LoanGuard, and as what ---------- */
-const ROLE_HELP = { admin: 'Manages the team and borrowers, and can decide', analyst: 'Runs assessments and records decisions', auditor: 'Reads everything, cannot change anything' }
+const ROLE_HELP = { admin: 'Manages the team and borrowers, and can decide', analyst: 'Runs assessments and records decisions' }
 
 export function Team() {
   const { user } = useApp()
@@ -18,7 +18,7 @@ export function Team() {
   if (!data) return err ? <div className="ap-banner ap-banner--bad">{err}</div> : <p className="muted">Loading…</p>
   return (
     <div>
-      <div className="pagehead"><div><h1>Your team</h1><p className="muted">{data.org.name}. Only the people listed here can sign in to your workspace. Remove someone and their access ends immediately.</p></div><span className="ap-tag">{data.people.length} people</span></div>
+      <div className="pagehead"><div><h1>Your team</h1><p className="muted">{data.org.name}. Only the people listed here can sign in to your workspace. Remove someone and their access ends immediately.</p></div><span className="ap-tag">{data.people.length} {data.people.length === 1 ? "person" : "people"}</span></div>
       {err && <div className="ap-banner ap-banner--bad">{err}</div>}
       <div className="grid2">
         <div className="ap-card table-card" style={{ gridColumn: 'span 1' }}>
@@ -34,7 +34,7 @@ export function Team() {
         </div>
         <form className="ap-card" onSubmit={(e) => { e.preventDefault(); run(async () => { await api.addPerson(f); setF({ email: '', name: '', role: 'analyst' }) }) }}>
           <h3>Add a person</h3>
-          <label>Work email on your company’s domain (they sign in with Google; no Gmail, Yahoo or Outlook)<input type="email" required value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} placeholder="ravi@yournbfc.example" /></label>
+          <label>Email<input type="email" required value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} placeholder="ravi@yournbfc.example" /></label>
           <label>Name (optional)<input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} placeholder="Ravi Kulkarni" /></label>
           <label>Role<select value={f.role} onChange={(e) => setF({ ...f, role: e.target.value })}>{data.roles.map((r) => <option key={r} value={r}>{r}</option>)}</select></label>
           <p className="muted small">{ROLE_HELP[f.role]}</p>

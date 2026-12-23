@@ -146,7 +146,7 @@ export function createApp({ sql, env = ENV(), fetchImpl = fetch }) {
       }
 
       // ---- the NBFC's borrowers (platform administrators are refused here) ----
-      if ((denied = only('admin', 'analyst', 'auditor'))) return denied
+      if ((denied = only('admin', 'analyst'))) return denied
 
       if (path === '/api/borrowers' && req.method === 'GET') {
         const [data, saved, ds] = await Promise.all([db.loadData(sql, org), db.listAnalyses(sql, org, await configKey()), db.listDecisions(sql, org)])
@@ -198,13 +198,19 @@ export function createApp({ sql, env = ENV(), fetchImpl = fetch }) {
 
       if ((m = path.match(/^\/api\/borrowers\/([A-Za-z0-9_-]+)\/analysis$/))) { const r = await db.getAnalysis(sql, org, m[1], await configKey()); return r ? json(200, r) : fail(404, 'Not analysed yet') }
 
-      // Reset one borrower: clear its saved assessment, so it can be assessed again from scratch.
-      // Decisions are a record and stay. Admins and analysts only.
+      // Reset one borrower: clear its saved assessment and its decisions, so the team starts again from scratch.
+      // Its data files stay. Admins and analysts.
       if ((m = path.match(/^\/api\/borrowers\/([A-Za-z0-9_-]+)\/reset$/)) && req.method === 'POST') {
-        if ((denied = only('admin', 'analyst'))) return denied
-        if (!(await db.borrowerRow(sql, org, m[1]))) return fail(404, 'Unknown borrower')
-        const gone = await sql`delete from analysis_results where org_id = ${org} and borrower_id = ${m[1]} returning borrower_id`
-        return json(200, { cleared: gone.length })
+        const r = await db.resetBorrower(sql, org, m[1])
+        return r ? json(200, r) : fail(404, 'Unknown borrower')
+      }
+      // Remove one borrower and everything about it, for the whole team. Admins only.
+      if ((m = path.match(/^\/api\/borrowers\/([A-Za-z0-9_-]+)\/remove$/)) && req.method === 'POST') {
+        if ((denied = only('admin'))) return denied
+        const r = await db.removeBorrower(sql, org, m[1])
+        if (!r) return fail(404, 'Unknown borrower')
+        console.log(`[borrower] ${user.email} removed ${m[1]}`)
+        return json(200, r)
       }
 
       if (path === '/api/analyze' && req.method === 'POST') {

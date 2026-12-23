@@ -37,6 +37,7 @@ export const api = {
 
   addBorrower: (body) => post('/api/borrowers', body),            // body may include files: [{ name, text }]
   resetAssessment: (id) => post(`/api/borrowers/${id}/reset`, {}),
+  removeBorrower: (id) => post(`/api/borrowers/${id}/remove`, {}),
   uploadFiles: (id, files) => post(`/api/borrowers/${id}/files`, { files }),
   templates: () => j('/api/templates'),
 

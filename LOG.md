@@ -43,3 +43,5 @@
 - Borrowers page: "↺ Reset assessments" (admins and analysts) clears the team's saved assessments so every borrower can be assessed again. Decisions are kept.
 - Borrowers page: the “Reset assessments” button for all borrowers is gone. Each assessed borrower now has its own “↺ Reset” (admins and analysts), which clears only that borrower's assessment; decisions are kept.
 - Add a borrower: the data files are now required, on the page and on the server. Borrowers added earlier without files can still get them from their own page.
+- The auditor role is removed everywhere (website, server, database). Teams have admins and analysts; anyone who was an auditor becomes an analyst when the new SQL migration runs. The Add person form just says "Email".
+- Borrowers page: the "Assess all" button is gone (assess from each row or the borrower's page). Reset now also deletes that borrower's decisions. A new Remove button (admins only) deletes a borrower and everything about it for the whole team. Needs `supabase/migrations/20261223000000_reset_and_remove_borrower.sql`.

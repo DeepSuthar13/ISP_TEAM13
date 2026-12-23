@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { motion } from 'framer-motion'
-import { Tilt, Magnetic } from '../tree/ui.jsx'
+import { Tilt } from '../tree/ui.jsx'
 import { useApp, go } from './ctx.js'
 import { VerdictChip, VERDICTS, RunPanel, CountUp, lakh, decisionText, AssessedBy, byOther } from './bits.jsx'
 
@@ -16,21 +16,23 @@ export function Badges({ b }) {
 }
 
 export default function Borrowers() {
-  const { user, role, borrowers, status, runs, run, runAll, reset, decisions } = useApp()
-  const [resetting, setResetting] = useState(null) // id of the borrower being reset
+  const { user, role, borrowers, status, runs, run, reset, remove, decisions } = useApp()
+  const [doing, setDoing] = useState(null) // { id, what } while a borrower is being reset or removed
   if (!borrowers) return <p className="muted">Loading borrowers…</p>
-  const canRun = !!status?.configured && role !== 'auditor'
+  const canRun = !!status?.configured
   const assessable = borrowers.filter((b) => b.data_status !== 'waiting')
   const analysed = assessable.filter((b) => b.analysis?.status).length
-  const busy = Object.values(runs).some((r) => ['started', 'reader', 'analyst'].includes(r.stage))
   const sorted = [...borrowers].sort((a, b) => rank(b) - rank(a))
   const count = (k) => borrowers.filter((b) => b.analysis?.verdict === k).length
 
-  const resetOne = async (b) => {
-    if (!confirm(`Reset the assessment of ${b.name}? It goes back to “not analysed yet” for your whole team, so it can be assessed again. Decisions already recorded are kept.`)) return
-    setResetting(b.id)
-    try { await reset(b.id) } catch (e) { alert(e.message) }
-    setResetting(null)
+  const act = async (b, what) => {
+    const ask = what === 'reset'
+      ? `Reset ${b.name}? Its assessment and its decisions are deleted for your whole team, so you can start again. Its data files stay.`
+      : `Remove ${b.name} completely? The borrower, its data files, assessments and decisions are deleted for your whole team. This cannot be undone.`
+    if (!confirm(ask)) return
+    setDoing({ id: b.id, what })
+    try { await (what === 'reset' ? reset : remove)(b.id) } catch (e) { alert(e.message) }
+    setDoing(null)
   }
 
   return (
@@ -43,9 +45,6 @@ export default function Borrowers() {
         <div className="pagehead__r">
           <span className="ap-tag">{borrowers.length} {borrowers.length === 1 ? 'borrower' : 'borrowers'}</span>
           {role === 'admin' && <a className="btn btn--ghost btn--sm" href="#/borrowers/new">+ Add borrower</a>}
-          {assessable.length > 0 && role !== 'auditor' && <Magnetic className="btn btn--gold btn--sm" as="button" onClick={() => canRun && !busy && runAll()} aria-disabled={!canRun || busy}>
-            {busy ? 'Assessing…' : analysed === assessable.length ? 'All borrowers assessed' : `Assess ${assessable.length - analysed} ${assessable.length - analysed === 1 ? 'borrower' : 'borrowers'}`}
-          </Magnetic>}
         </div>
       </div>
 
@@ -93,7 +92,8 @@ export default function Borrowers() {
                   <td className="act" onClick={(e) => e.stopPropagation()}>
                     {!b.analysis && !working && canRun && b.data_status !== 'waiting' && <button className="btn btn--ghost btn--sm" onClick={() => run(b.id)}>Analyse</button>}
                     {b.analysis && !working && canRun && b.data_status !== 'waiting' && byOther({ email: b.analysis.assessed_by_email }, user?.email) && <button className="btn btn--ghost btn--sm" title="Run a fresh assessment yourself. It replaces the team's current one and is labelled with your name." onClick={() => run(b.id, true)}>Run my own</button>}
-                    {b.analysis && !working && ['admin', 'analyst'].includes(role) && <button className="btn btn--ghost btn--sm" disabled={!!resetting} aria-label={`Reset the assessment of ${b.name}`} title="Clear this borrower's saved assessment so it can be assessed again. Decisions are kept." onClick={() => resetOne(b)}>{resetting === b.id ? 'Resetting…' : '↺ Reset'}</button>}
+                    {(b.analysis || decisions.some((d) => d.borrower_id === b.id)) && !working && <button className="btn btn--ghost btn--sm" disabled={!!doing} aria-label={`Reset ${b.name}`} title="Delete this borrower's assessment and decisions so your team can start again. Its data files stay." onClick={() => act(b, 'reset')}>{doing?.id === b.id && doing.what === 'reset' ? 'Resetting…' : '↺ Reset'}</button>}
+                    {role === 'admin' && !working && <button className="btn btn--ghost btn--sm btn--danger" disabled={!!doing} aria-label={`Remove ${b.name}`} title="Delete this borrower and everything about it, for your whole team" onClick={() => act(b, 'remove')}>{doing?.id === b.id && doing.what === 'remove' ? 'Removing…' : 'Remove'}</button>}
                     <button className={`btn btn--sm ${i === 0 ? 'btn--gold' : 'btn--ghost'}`} onClick={() => go(`borrowers/${b.id}`)}>Open</button>
                   </td>
                 </motion.tr>
