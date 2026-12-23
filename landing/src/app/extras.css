@@ -101,3 +101,4 @@
 .sa-danger--open p { margin: 0 0 6px; }
 .sa-remove { background: #c2361f; color: #fff; border-color: #c2361f; }
 .sa-remove:disabled { opacity: 0.45; }
+.btn--danger { color: #c2361f; }

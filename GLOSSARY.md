@@ -16,7 +16,7 @@
 
 **Organisation (NBFC workspace).** One approved NBFC and everything it owns: its team, borrowers, assessments and decisions. Workspaces are kept completely apart.
 
-**Role.** What a signed-in person may do: *platform* (approves NBFCs, sees no borrower data), *admin*, *analyst*, *auditor* (read only).
+**Role.** What a signed-in person may do: *platform* (approves NBFCs, sees no borrower data), *admin* (runs the team, adds and removes borrowers, and can do everything an analyst does), *analyst* (assesses borrowers and records decisions).
 
 **Waiting for data / limited history.** A borrower with no data yet cannot be assessed. One with fewer than 6 months of data is assessed but marked "limited history".
 

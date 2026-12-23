@@ -22,6 +22,7 @@ export async function makeDb() {
   await seed(sql) // the data already in Supabase
   await sql.unsafe(read('supabase', 'migrations', '20261221000000_loanguard_app.sql'))
   await sql.unsafe(read('supabase', 'migrations', '20261222000000_remove_company.sql'))
+  await sql.unsafe(read('supabase', 'migrations', '20261223000000_reset_and_remove_borrower.sql'))
   return { sql, url, async drop() { await sql.end({ timeout: 2 }); await admin.unsafe(`drop database ${name} with (force)`); await admin.end({ timeout: 2 }) } }
 }
 

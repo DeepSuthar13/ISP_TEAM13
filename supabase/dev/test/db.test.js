@@ -386,9 +386,12 @@ test('API: sign-in, KYB, isolation between NBFCs, roles, adding borrowers with f
   const dupe = await call('POST', '/api/borrowers', { ...form, name: 'Quick Plastics', files: sampleFiles('healthy') }, asha)
   assert.equal(dupe.s, 409)
 
-  // roles: the admin runs the team; analysts decide; auditors only read
+  // roles: the admin runs the team; analysts assess and decide; there is no auditor role
   assert.equal((await call('POST', '/api/team', { email: 'ravi@sunrise.example', role: 'analyst' }, asha)).s, 200)
-  assert.equal((await call('POST', '/api/team', { email: 'meera@sunrise.example', role: 'auditor' }, asha)).s, 200)
+  assert.equal((await call('POST', '/api/team', { email: 'meera@sunrise.example', role: 'auditor' }, asha)).s, 400)
+  assert.equal((await call('POST', '/api/team', { email: 'meera@sunrise.example', role: 'analyst' }, asha)).s, 200)
+  assert.deepEqual((await call('GET', '/api/team', undefined, asha)).j.roles, ['admin', 'analyst'])
+  assert.equal((await d.sql`insert into org_members (email, org_id, role) values ('x@sunrise.example', ${mine.id}, 'auditor')`.catch((e) => e.code)), '23514')
   assert.equal((await call('POST', '/api/team', { email: 'ravi@sunrise.example', role: 'analyst' }, asha)).s, 400)
   const ravi = await login('ravi@sunrise.example'), meera = await login('meera@sunrise.example')
   assert.equal((await call('POST', '/api/borrowers', { ...form, name: 'Other' }, ravi)).s, 403)
@@ -396,40 +399,52 @@ test('API: sign-in, KYB, isolation between NBFCs, roles, adding borrowers with f
   assert.equal((await call('GET', '/api/team', undefined, ravi)).s, 403)
   assert.equal((await dec(ravi, { borrower_id: 'B006', choice: 'watch_list', note: 'Looks weak.' })).s, 200)
   assert.equal((await dec(ravi, { borrower_id: 'B004', choice: 'watch_list', note: 'Not mine.' })).s, 404) // another NBFC's borrower
-  assert.equal((await dec(meera, { borrower_id: 'B006', choice: 'dismiss', note: 'x' })).s, 403)
-  assert.equal((await call('GET', '/api/decisions', undefined, meera)).j.length, 1)
+  assert.equal((await dec(meera, { borrower_id: one.j.id, choice: 'dismiss', note: 'Fine.' })).s, 200) // every analyst can decide
+  assert.equal((await call('GET', '/api/decisions', undefined, meera)).j.length, 2)
   assert.equal((await call('GET', '/api/decisions', undefined, team)).j.length, 1)
   assert.equal((await call('POST', '/api/team/role', { email: 'asha@sunrise.example', role: 'analyst' }, asha)).s, 400) // the only admin
   assert.equal((await call('POST', '/api/team/remove', { email: 'ravi@sunrise.example' }, asha)).s, 200)
   assert.equal((await call('GET', '/api/borrowers', undefined, ravi)).s, 401)
   assert.equal((await call('POST', '/api/team/remove', { email: 'asha@sunrise.example' }, asha)).s, 400)
 
-  await analyse(asha, 'B006')
-  assert.ok((await d.sql`select count(*)::int as n from analysis_results where org_id = ${mine.id}`)[0].n > 0)
-  assert.ok((await d.sql`select count(*)::int as n from analysis_results where org_id = ${mine.id}`)[0].n > 0)
-  const decBefore = (await d.sql`select count(*)::int as n from decisions where org_id = ${mine.id}`)[0].n
-  // reset works on one borrower only
-  await analyse(asha, one.j.id)
-  assert.equal((await call('POST', '/api/borrowers/B006/reset', {}, meera)).s, 403)  // auditors only read
+  // reset works on one borrower only: its assessment and its decisions go, its data stays
+  const count = async (t, id) => (await d.sql`select count(*)::int as n from ${d.sql(t)} where borrower_id = ${id}`)[0].n
+  await analyse(asha, 'B006'); await analyse(asha, one.j.id)
   assert.equal((await call('POST', '/api/borrowers/B006/reset', {}, team)).s, 404)   // another company's borrower
   assert.equal((await call('POST', '/api/borrowers/B999/reset', {}, asha)).s, 404)
   assert.equal((await call('POST', '/api/analysis/reset', {}, asha)).s, 404)         // there is no reset-all any more
-  const rs = await call('POST', '/api/borrowers/B006/reset', {}, asha)
-  assert.equal(rs.s, 200); assert.ok(rs.j.cleared > 0)
-  assert.equal((await d.sql`select count(*)::int as n from decisions where org_id = ${mine.id}`)[0].n, decBefore)
+  const bankRows = await count('bank_statement', 'B006')
+  const rs = await call('POST', '/api/borrowers/B006/reset', {}, meera)              // an analyst may reset
+  assert.equal(rs.s, 200); assert.deepEqual(rs.j, { assessments: 1, decisions: 1 })
+  assert.equal(await count('analysis_results', 'B006'), 0); assert.equal(await count('decisions', 'B006'), 0)
+  assert.equal(await count('bank_statement', 'B006'), bankRows)
+  assert.equal(await count('decisions', one.j.id), 1)                                // the other borrower keeps its decision
   const listed = (await call('GET', '/api/borrowers', undefined, asha)).j
-  assert.ok(!listed.find((b) => b.id === 'B006').analysis)
-  assert.ok(listed.find((b) => b.id === one.j.id).analysis) // the other borrower keeps its assessment
+  assert.ok(!listed.find((b) => b.id === 'B006').analysis && !listed.find((b) => b.id === 'B006').decision)
+  assert.ok(listed.find((b) => b.id === one.j.id).analysis) // and its assessment
   assert.ok((await call('GET', '/api/borrowers', undefined, team)).j.some((b) => b.analysis)) // another company's results untouched
+  assert.equal(await d.sql`delete from decisions where borrower_id = ${one.j.id}`.catch((e) => /cannot be changed/.test(e.message)), true) // still not by hand
+
+  // remove one borrower: everything about it goes, for the whole team. Admins only.
+  const gone = (await call('POST', '/api/borrowers', { ...form, name: 'Gone Traders', files: sampleFiles('mixed') }, asha)).j.id
+  await analyse(meera, gone); assert.equal((await dec(meera, { borrower_id: gone, choice: 'watch_list', note: 'Late GST.' })).s, 200)
+  assert.equal((await call('POST', `/api/borrowers/${gone}/remove`, {}, meera)).s, 403)
+  assert.equal((await call('POST', `/api/borrowers/${gone}/remove`, {}, team)).s, 404)
+  const rm = await call('POST', `/api/borrowers/${gone}/remove`, {}, asha)
+  assert.equal(rm.s, 200); assert.equal(rm.j.removed, 'Gone Traders')
+  for (const t of ['borrowers', 'gstr1_summary', 'gstr1_invoices', 'gstr3b', 'bank_statement', 'cibil_accounts', 'cibil_monthly', 'analysis_results', 'decisions', 'data_uploads']) assert.equal(await count(t, gone), 0, t)
+  assert.ok(!(await call('GET', '/api/borrowers', undefined, meera)).j.some((b) => b.id === gone))
+  assert.equal((await call('GET', `/api/borrowers/${gone}/data`, undefined, asha)).s, 404)
+  assert.equal((await call('POST', `/api/borrowers/${gone}/remove`, {}, asha)).s, 404)
+  assert.equal(await count('decisions', one.j.id), 1) // nothing else was touched
 
   // the super admin removes the company: everything about it goes, and nobody from it can sign in again
   assert.ok((await d.sql`select count(*)::int as n from decisions where org_id = ${mine.id}`)[0].n > 0)
-  assert.equal((await d.sql`delete from decisions where org_id = ${mine.id}`.catch((e) => e.message)).includes?.('cannot be changed') ?? false, true) // still append-only
   assert.equal((await call('POST', `/api/platform/companies/${mine.id}/remove`, {}, asha)).s, 403) // only the super admin
   assert.equal((await call('POST', '/api/platform/companies/demo/remove', {}, boss)).s, 400)     // the built-in company stays
   const before = (await call('GET', '/api/borrowers', undefined, team)).j.length
-  const gone = await call('POST', `/api/platform/companies/${mine.id}/remove`, {}, boss)
-  assert.equal(gone.s, 200); assert.equal(gone.j.removed, mine.name); assert.ok(gone.j.borrowers >= 1)
+  const out = await call('POST', `/api/platform/companies/${mine.id}/remove`, {}, boss)
+  assert.equal(out.s, 200); assert.equal(out.j.removed, mine.name); assert.ok(out.j.borrowers >= 1)
   assert.equal((await call('GET', '/api/borrowers', undefined, asha)).s, 401)   // signed out at once
   assert.equal((await call('GET', '/api/borrowers', undefined, meera)).s, 401)
   const back = await call('POST', '/api/auth/demo', { email: 'asha@sunrise.example' })

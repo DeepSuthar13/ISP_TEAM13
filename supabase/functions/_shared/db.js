@@ -1,6 +1,6 @@
 // Everything the backend reads from or writes to Postgres. `sql` is a postgres.js client (see the two entry points).
 // Every function that touches borrower data takes the organisation id, so one NBFC can never reach another's rows.
-export const ROLES = ['admin', 'analyst', 'auditor']
+export const ROLES = ['admin', 'analyst']
 export const DEMO_ID = 'demo'
 export const CHECKS = [
   ['rbi', 'RBI registration found on the RBI list of registered NBFCs, and it is active'],
@@ -96,13 +96,41 @@ export async function removeCompany(sql, id) {
   })
 }
 
+// Reset one borrower: its saved assessment and its decisions are deleted, so the team starts again from scratch.
+// The borrower and its data files stay. Returns null if the borrower is not in this company.
+export async function resetBorrower(sql, orgId, id) {
+  return sql.begin(async (tx) => {
+    if (!(await tx`select 1 from borrowers where borrower_id = ${id} and org_id = ${orgId} for update`).length) return null
+    await tx`select set_config('loanguard.remove_borrower', ${orgId + ':' + id}, true)`
+    const assessments = (await tx`delete from analysis_results where org_id = ${orgId} and borrower_id = ${id} returning 1`).length
+    const decisions = (await tx`delete from decisions where org_id = ${orgId} and borrower_id = ${id} returning 1`).length
+    return { assessments, decisions }
+  })
+}
+
+// Remove one borrower completely: its data files, upload records, assessments, decisions and the borrower itself,
+// in one transaction, for the whole team. Returns null if the borrower is not in this company.
+export async function removeBorrower(sql, orgId, id) {
+  return sql.begin(async (tx) => {
+    const b = (await tx`select borrower_id, name from borrowers where borrower_id = ${id} and org_id = ${orgId} for update`)[0]
+    if (!b) return null
+    await tx`select set_config('loanguard.remove_borrower', ${orgId + ':' + id}, true)`
+    await tx`delete from decisions where org_id = ${orgId} and borrower_id = ${id}`
+    for (const t of Object.keys(DATA_TABLES)) await tx`delete from ${tx(t)} where borrower_id = ${id}`
+    await tx`delete from analysis_results where borrower_id = ${id}`
+    await tx`delete from data_uploads where borrower_id = ${id}`
+    await tx`delete from borrowers where borrower_id = ${id}`
+    return { removed: b.name }
+  })
+}
+
 /* ---------------- people ---------------- */
 export const listUsers = (sql, orgId) => sql`select email, org_id, role, name, added_by, added_at from org_members where org_id = ${orgId} order by added_at`
 
 export async function addUser(sql, { email, org_id, role, name, added_by }) {
   email = lower(email)
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw new UserError('Enter a valid email address.')
-  if (!ROLES.includes(role)) throw new UserError('Role must be admin, analyst or auditor.')
+  if (!ROLES.includes(role)) throw new UserError('Role must be admin or analyst.')
   try {
     return (await sql`insert into org_members (email, org_id, role, name, added_by) values (${email}, ${org_id}, ${role}, ${String(name || '').trim() || null}, ${added_by || null}) returning email, org_id, role, name, added_by, added_at`)[0]
   } catch (e) { if (e.code === '23505') throw new UserError('This email already belongs to a LoanGuard team.'); throw e }
@@ -122,7 +150,7 @@ export async function removeUser(sql, orgId, email) {
 
 export async function setRole(sql, orgId, email, role) {
   email = lower(email)
-  if (!ROLES.includes(role)) throw new UserError('Role must be admin, analyst or auditor.')
+  if (!ROLES.includes(role)) throw new UserError('Role must be admin or analyst.')
   return sql.begin(async (tx) => {
     const u = (await tx`select * from org_members where email = ${email} and org_id = ${orgId} for update`)[0]
     if (!u) throw new UserError('No such person in your team.')

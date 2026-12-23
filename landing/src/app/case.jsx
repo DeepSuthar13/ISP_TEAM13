@@ -284,8 +284,7 @@ function StepEvidence({ id, result, run, cited, focus, viewMonth }) {
 
 /* ---------- 6 · Decide ---------- */
 function StepDecide({ id, b, result, decisions: mine }) {
-  const { role, refresh } = useApp()
-  const readOnly = role === 'auditor'
+  const { refresh } = useApp()
   const [choice, setChoice] = useState(null)
   const [note, setNote] = useState('')
   const [saving, setSaving] = useState(false)
@@ -299,14 +298,14 @@ function StepDecide({ id, b, result, decisions: mine }) {
   return (
     <div className="grid2 grid2--decide grid2--one">
       <div className="col">
-        {readOnly ? <Card title="Read only"><p>You are signed in as an <b>auditor</b>. You can read every assessment and every saved decision, but only analysts and admins can record a decision.</p></Card> : <Card title="What do you want to do?" tag="Your decision">
+        <Card title="What do you want to do?" tag="Your decision">
           <div className="choices">{DECISIONS.map((d) => (
             <label key={d.key} className={`choice ${choice === d.key ? 'on' : ''}`}><input type="radio" name="d" checked={choice === d.key} onChange={() => setChoice(d.key)} /><span className="dot" /><span><b>{d.title}</b><small>{d.desc}</small></span></label>))}
           </div>
           <label className="notefield">Short note (required): why you chose this<textarea rows={3} value={note} onChange={(e) => setNote(e.target.value)} placeholder="For example: balance has fallen sharply for months; will review next month." /></label>
           {err && <div className="note note--bad">{err}</div>}
           <div className="btnrow"><button className="btn btn--gold" disabled={!choice || !note.trim() || saving} onClick={save}>{saving ? 'Saving…' : 'Save decision'}</button><button className="btn btn--ghost" onClick={() => { setChoice(null); setNote('') }}>Cancel</button></div>
-        </Card>}
+        </Card>
         {mine.length > 0 && <Card title="Saved for this borrower"><ul className="history">{[...mine].reverse().map((d) => <li key={d.id}><b>{decisionText(d.choice)}</b><span>{d.by} · {new Date(d.at).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}</span><p>{d.note}</p></li>)}</ul></Card>}
       </div>
     </div>
