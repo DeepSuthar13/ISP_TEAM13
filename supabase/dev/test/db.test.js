@@ -5,7 +5,8 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { makeDb, sampleFiles } from './helpers.js'
-import { loadData } from '../../functions/_shared/db.js'
+import { insertBorrower, loadData, nextBorrowerId } from '../../functions/_shared/db.js'
+import { readForm } from '../../functions/_shared/borrowers.js'
 import { getBorrower } from '../../functions/_shared/data.js'
 import { computeFacts } from '../../functions/_shared/features.js'
 import { allowedNumbers, checkNumbers } from '../../functions/_shared/validate.js'
@@ -333,14 +334,19 @@ test('API: sign-in, KYB, isolation between NBFCs, roles, adding borrowers with f
   assert.deepEqual((await call('GET', '/api/decisions', undefined, asha)).j, [])
   assert.equal((await analyse(asha, 'B004')).ev[0].error, 'Unknown borrower')
 
-  // adding borrowers: loan terms only, then files; or loan terms and files together
+  // adding borrowers: the data files are required, and a borrower still waiting for data can get them later
   const form = { name: 'Kavya Packaging', loan_lakh: 80, interest_rate_pct: 11, tenure_months: 84, emi: 185000, outstanding_lakh: 48.05 }
   assert.equal((await call('POST', '/api/borrowers', { ...form, pan: 'bad' }, asha)).s, 400)
   assert.equal((await call('POST', '/api/borrowers', { name: 'X', loan_lakh: 0 }, asha)).s, 400)
-  const waiting = await call('POST', '/api/borrowers', form, asha)
-  assert.equal(waiting.s, 200); assert.equal(waiting.j.id, 'B006'); assert.equal(waiting.j.status, 'waiting for data')
-  assert.equal((await call('POST', '/api/borrowers', form, asha)).s, 409) // same name inside this NBFC
-  assert.equal((await call('POST', '/api/borrowers', { ...form, name: 'Sunrise Traders' }, team)).s, 200) // the same name in another NBFC is fine; here a new one
+  for (const files of [undefined, [], 'x']) {
+    const none = await call('POST', '/api/borrowers', { ...form, files }, asha)
+    assert.equal(none.s, 400); assert.match(none.j.error, /data files/)
+  }
+  assert.deepEqual((await call('GET', '/api/borrowers', undefined, asha)).j, []) // nothing was saved
+  assert.equal(await nextBorrowerId(d.sql), 'B006')
+  await insertBorrower(d.sql, mine.id, 'B006', readForm(form).value, 'asha@sunrise.example', 'awaiting feed') // one from before files were required
+  assert.equal((await call('POST', '/api/borrowers', { ...form, files: sampleFiles('healthy') }, asha)).s, 409) // same name inside this NBFC
+  assert.equal((await call('POST', '/api/borrowers', { ...form, name: 'Sunrise Traders', files: sampleFiles('healthy') }, team)).s, 200) // the same name in another NBFC is fine; here a new one
   assert.equal((await call('GET', '/api/borrowers', undefined, asha)).j[0].data_status, 'waiting')
   assert.equal((await analyse(asha, 'B006')).s, 400)
   // a file that is wrong saves nothing
@@ -377,7 +383,7 @@ test('API: sign-in, KYB, isolation between NBFCs, roles, adding borrowers with f
   assert.equal(bad.s, 400); assert.equal((await d.sql`select count(*)::int as n from borrowers where name = 'Broken Co'`)[0].n, 0)
   assert.equal((await call('GET', '/api/templates', undefined, asha)).j.length, 6)
   // a half-failed save rolls back: a duplicate invoice only the database can see
-  const dupe = await call('POST', '/api/borrowers', { ...form, name: 'Quick Plastics' }, asha)
+  const dupe = await call('POST', '/api/borrowers', { ...form, name: 'Quick Plastics', files: sampleFiles('healthy') }, asha)
   assert.equal(dupe.s, 409)
 
   // roles: the admin runs the team; analysts decide; auditors only read
@@ -402,12 +408,18 @@ test('API: sign-in, KYB, isolation between NBFCs, roles, adding borrowers with f
   assert.ok((await d.sql`select count(*)::int as n from analysis_results where org_id = ${mine.id}`)[0].n > 0)
   assert.ok((await d.sql`select count(*)::int as n from analysis_results where org_id = ${mine.id}`)[0].n > 0)
   const decBefore = (await d.sql`select count(*)::int as n from decisions where org_id = ${mine.id}`)[0].n
-  assert.equal((await call('POST', '/api/analysis/reset', {}, meera)).s, 403)
-  const rs = await call('POST', '/api/analysis/reset', {}, asha)
+  // reset works on one borrower only
+  await analyse(asha, one.j.id)
+  assert.equal((await call('POST', '/api/borrowers/B006/reset', {}, meera)).s, 403)  // auditors only read
+  assert.equal((await call('POST', '/api/borrowers/B006/reset', {}, team)).s, 404)   // another company's borrower
+  assert.equal((await call('POST', '/api/borrowers/B999/reset', {}, asha)).s, 404)
+  assert.equal((await call('POST', '/api/analysis/reset', {}, asha)).s, 404)         // there is no reset-all any more
+  const rs = await call('POST', '/api/borrowers/B006/reset', {}, asha)
   assert.equal(rs.s, 200); assert.ok(rs.j.cleared > 0)
-  assert.equal((await d.sql`select count(*)::int as n from analysis_results where org_id = ${mine.id}`)[0].n, 0)
   assert.equal((await d.sql`select count(*)::int as n from decisions where org_id = ${mine.id}`)[0].n, decBefore)
-  assert.ok((await call('GET', '/api/borrowers', undefined, asha)).j.every((b) => !b.analysis))
+  const listed = (await call('GET', '/api/borrowers', undefined, asha)).j
+  assert.ok(!listed.find((b) => b.id === 'B006').analysis)
+  assert.ok(listed.find((b) => b.id === one.j.id).analysis) // the other borrower keeps its assessment
   assert.ok((await call('GET', '/api/borrowers', undefined, team)).j.some((b) => b.analysis)) // another company's results untouched
 
   // the super admin removes the company: everything about it goes, and nobody from it can sign in again

@@ -36,6 +36,7 @@ export const api = {
   decide: (body) => post('/api/decisions', body),
 
   addBorrower: (body) => post('/api/borrowers', body),            // body may include files: [{ name, text }]
+  resetAssessment: (id) => post(`/api/borrowers/${id}/reset`, {}),
   uploadFiles: (id, files) => post(`/api/borrowers/${id}/files`, { files }),
   templates: () => j('/api/templates'),
 
@@ -46,7 +47,6 @@ export const api = {
 
   requests: () => j('/api/platform/requests'),
   review: (id, body) => post(`/api/platform/requests/${id}`, body),
-  resetAssessments: () => post('/api/analysis/reset', {}),
   removeCompany: (id) => post(`/api/platform/companies/${id}/remove`, {}),
 }
 

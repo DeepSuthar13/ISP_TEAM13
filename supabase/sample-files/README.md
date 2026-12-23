@@ -13,5 +13,5 @@ mock data. Use them to show "add a borrower, upload their files" without any rea
 | mixed | 60 | 12 | 60 | 140000 | 36.33 |
 | stressed | 300 | 11.75 | 96 | 620000 | 203.96 |
 
-The files can also be added later from the borrower's "waiting for data" page, and a file replaces the earlier one of the same kind.
+The files are required: a borrower cannot be added without them.
 Column rules for each file are in the downloadable templates on the Add borrower page.

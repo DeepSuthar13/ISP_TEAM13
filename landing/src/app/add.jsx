@@ -90,7 +90,7 @@ export default function AddBorrower() {
   return (
     <div>
       <div className="pagehead"><div><a className="back" href="#/borrowers">← All borrowers</a><h1>Add a borrower</h1>
-        <p className="muted">Enter the loan the way it appears in your loan system. Add the borrower’s data files now, or later.</p></div></div>
+        <p className="muted">Enter the loan the way it appears in your loan system. Then choose the borrower’s data files.</p></div></div>
       <form className="grid2" onSubmit={submit}>
         <div className="ap-card">
           <h3>The loan</h3>
@@ -105,12 +105,12 @@ export default function AddBorrower() {
         </div>
         <div className="stack-col">
           <div className="ap-card">
-            <h3>Data files <small className="muted">(optional)</small></h3>
+            <h3>Data files</h3>
             <p className="muted">GST returns, the bank statement and the credit report, as CSV files. Choose all of them together. They are checked, and saved to the database with the borrower, or not at all.</p>
             <FilePicker files={files} setFiles={setFiles} disabled={busy} />
           </div>
           <Problems err={err} />
-          <div className="btnrow"><button className="btn btn--gold" type="submit" disabled={busy}>{busy ? 'Saving…' : files.length ? `Add borrower and ${files.length} file${files.length > 1 ? 's' : ''}` : 'Add borrower'}</button><a className="btn btn--ghost" href="#/borrowers">Cancel</a></div>
+          <div className="btnrow"><button className="btn btn--gold" type="submit" disabled={busy || !files.length}>{busy ? 'Saving…' : files.length ? `Add borrower and ${files.length} file${files.length > 1 ? 's' : ''}` : 'Choose the data files first'}</button><a className="btn btn--ghost" href="#/borrowers">Cancel</a></div>
         </div>
       </form>
     </div>
